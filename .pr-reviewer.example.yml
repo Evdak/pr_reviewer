@@ -1,0 +1,47 @@
+# Положите этот файл в корень репозитория как .pr-reviewer.yml.
+# Он читается из базовой ветки PR (обычно main), поэтому правки в самом PR на ревью не влияют.
+
+enabled: true
+language: ru                 # язык комментариев: ru | en
+
+# Необязательно: другая модель для этого репозитория (ключи настраиваются на стороне сервиса)
+# model:
+#   provider: anthropic      # gigachat | openai | anthropic | deepseek | qwen
+#   name: claude-opus-5-5
+
+max_comments: 20             # максимум inline-комментариев в одном ревью
+min_severity: minor          # info | minor | major | critical
+
+# Дополнительно к встроенному списку (lock-файлы, *.min.js, dist/ и т.п.)
+ignore:
+  - "migrations/**"
+  - "**/*.generated.*"
+  - "docs/**"
+
+# Свободный контекст о проекте — поможет модели понимать соглашения
+instructions: |
+  Бэкенд на Python 3.12 + FastAPI, асинхронный код. Для работы с БД используется SQLAlchemy 2.0.
+
+# Правила — те замечания, которые ревьюеры пишут снова и снова
+rules:
+  - id: no-print
+    description: "Не использовать print() для логирования — только logging.getLogger(__name__)"
+    paths: ["**/*.py"]
+    severity: minor
+
+  - id: no-bare-except
+    description: "Запрещён голый except и except Exception без логирования или повторного выброса"
+    paths: ["**/*.py"]
+    severity: major
+
+  - id: no-secrets
+    description: "В коде не должно быть токенов, паролей, ключей API — только через переменные окружения"
+    severity: critical
+
+  - id: tests-required
+    description: "Новая бизнес-логика должна сопровождаться тестами; если тестов в PR нет — отметить это"
+    paths: ["src/**"]
+
+  - id: sql-injection
+    description: "SQL-запросы только с параметрами, никакой конкатенации или f-строк с пользовательскими данными"
+    severity: critical
