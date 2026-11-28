@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     github_bot_login: str | None = None
     # Не ревьюить PR, открытые ботами (dependabot, renovate и т.п.).
     skip_bot_authors: bool = True
+    # Ревьюить только репозитории, где в base-ветке есть .pr-reviewer.yml (явное включение).
+    require_repo_config: bool = False
 
     # --- Очередь ---
     redis_url: str = "redis://localhost:6379/0"

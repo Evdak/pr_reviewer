@@ -15,17 +15,28 @@ CONFIG_FILENAMES = (".pr-reviewer.yml", ".pr-reviewer.yaml")
 
 # Файлы, которые почти никогда не имеет смысла ревьюить моделью.
 DEFAULT_IGNORE = [
+    # lock-файлы (*.lock покрывает Pipfile.lock, poetry.lock, uv.lock, Cargo.lock, yarn.lock, ...)
     "*.lock",
     "package-lock.json",
     "pnpm-lock.yaml",
     "go.sum",
+    # сборка и сгенерированное
     "*.min.js",
     "*.min.css",
     "*.map",
     "*.snap",
-    "node_modules/**",
-    "vendor/**",
-    "dist/**",
+    "*.pyc",
+    "*.pyo",
+    "**/__pycache__/**",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/*.egg-info/**",
+    # локальные файлы ОС и IDE
+    ".DS_Store",
+    "Thumbs.db",
+    "**/.idea/**",
 ]
 
 

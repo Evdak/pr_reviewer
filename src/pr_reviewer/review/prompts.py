@@ -37,11 +37,24 @@ Severity scale:
 - minor: maintainability problem or a less important rule violation
 - info: optional improvement
 
+Report only findings with severity "{min_severity}" or higher; leave out everything below it.
+
 Respond with exactly one JSON object and nothing else (no markdown fences):
-{"summary": "<1-3 sentences: overall assessment of this part of the change>",
- "findings": [{"path": "<file path as shown>", "line": <line number from the diff>,
+{"summary": "<1-2 sentences: overall assessment of this part of the change>",
+ "findings": [{"path": "<file path as shown>", "line": <first line of the problem, from the diff>,
+   "end_line": <last line if the problem spans several lines, else null>,
    "severity": "critical|major|minor|info", "rule_id": "<rule id or null>",
-   "message": "<the problem and how to fix it>", "suggestion": "<optional corrected code, or null>"}]}
+   "message": "<the problem and how to fix it>",
+   "suggestion": "<exact replacement code for lines line..end_line, or null>"}]}
+Rules for the fields:
+- "summary" must mention only problems that are listed in "findings". \
+Do not describe problems you did not report.
+- Report every occurrence of a problem with its own line number; \
+repeated occurrences are grouped automatically.
+- "suggestion" is applied by GitHub as a literal replacement of lines line..end_line (or only line). \
+It must contain only code, with the original indentation, and be a complete drop-in replacement. \
+If the fix is not a direct replacement of those lines (for example: delete code elsewhere, add an import \
+at the top, restructure a function), explain it in "message" and set "suggestion" to null.
 If there are no problems, return "findings": [].
 Write "summary" and "message" in {language}.
 {rules_block}{instructions_block}"""
@@ -83,6 +96,7 @@ def build_messages(
     # поэтому они идут в системный промпт; всё, что прислал автор PR, — в сообщение пользователя.
     system = (
         SYSTEM_PROMPT.replace("{language}", language_name(language))
+        .replace("{min_severity}", config.min_severity.value)
         .replace("{rules_block}", _render_rules(rules_for_files(config.rules, files)))
         .replace("{instructions_block}", instructions)
     )

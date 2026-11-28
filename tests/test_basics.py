@@ -59,7 +59,8 @@ def test_prepare_files_filters():
     ]
     prepared = prepare_files(files, ignore=["*.lock"], max_files=10, max_patch_chars=1000)
     assert [f.path for f in prepared.files] == ["app.py"]
-    assert {p for p, _ in prepared.skipped} == {"uv.lock", "logo.png", "big.py"}
+    assert {p for p, _ in prepared.skipped} == {"logo.png", "big.py"}
+    assert prepared.ignored_count == 1  # uv.lock исключён осознанно и в «Не проверено» не попадает
 
 
 def test_restrict_to_pr_diff():

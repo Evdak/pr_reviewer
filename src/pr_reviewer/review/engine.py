@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 from pydantic import ValidationError
 
@@ -11,7 +12,7 @@ from pr_reviewer.llm.base import ChatMessage, LLMProvider, extract_json
 from pr_reviewer.review.diff import FileDiff, PreparedDiff, chunk_files
 from pr_reviewer.review.prompts import build_messages
 from pr_reviewer.review.repo_config import RepoConfig
-from pr_reviewer.review.schema import Finding, LLMReview, ReviewResult
+from pr_reviewer.review.schema import FileIssue, Finding, LLMReview, ReviewResult
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +43,15 @@ class ReviewEngine:
         language: str,
         incremental: bool,
         max_comments: int,
+        static_findings: list[Finding] | None = None,
+        file_issues: list[FileIssue] | None = None,
     ) -> ReviewResult:
-        result = ReviewResult(skipped_files=list(prepared.skipped))
+        """static_findings — замечания детерминированных проверок, уже привязанные к строкам diff."""
+        result = ReviewResult(
+            skipped_files=list(prepared.skipped),
+            ignored_count=prepared.ignored_count,
+            file_issues=list(file_issues or []),
+        )
         chunks = chunk_files(prepared.files, self._chunk_chars)
         for extra in chunks[self._max_chunks:]:
             result.skipped_files.extend((f.path, "превышен общий лимит объёма ревью") for f in extra)
@@ -75,16 +83,21 @@ class ReviewEngine:
                 if file is None:
                     log.info("модель сослалась на файл вне diff: %s", finding.path)
                     continue
-                finding = finding.model_copy(update={"path": file.path})
+                finding = _prepare_suggestion(finding.model_copy(update={"path": file.path}), file)
                 (inline if finding.line in file.commentable_lines else general).append(finding)
 
         min_rank = config.min_severity.rank
-        inline = _dedupe_sorted([f for f in inline if f.severity.rank >= min_rank])
-        general = _dedupe_sorted([f for f in general if f.severity.rank >= min_rank])
+        # Статические проверки (секреты) не фильтруются порогом: они всегда critical.
+        inline = [f for f in inline if f.severity.rank >= min_rank] + list(static_findings or [])
+        general = [f for f in general if f.severity.rank >= min_rank]
+        inline = _group_by_rule(_dedupe_sorted(inline))
+        general = _group_by_rule(_dedupe_sorted(general))
 
         result.inline = inline[:max_comments]
         result.general = general[:_MAX_GENERAL]
-        result.hidden_count = max(0, len(inline) - max_comments) + max(0, len(general) - _MAX_GENERAL)
+        result.hidden_count = sum(f.occurrences for f in inline[max_comments:]) + sum(
+            f.occurrences for f in general[_MAX_GENERAL:]
+        )
         return result
 
     async def _ask(self, messages: list[ChatMessage]) -> LLMReview | None:
@@ -129,3 +142,80 @@ def _dedupe_sorted(findings: list[Finding]) -> list[Finding]:
         seen.add(key)
         out.append(f)
     return out
+
+
+def _group_by_rule(findings: list[Finding]) -> list[Finding]:
+    """Нарушения одного правила в одном файле сводятся в один комментарий «также в строках …».
+
+    Основным становится самое серьёзное (а при равенстве — самое раннее) вхождение:
+    список уже отсортирован по важности и номеру строки.
+    """
+    groups: dict[tuple[str, str], Finding] = {}
+    out: list[Finding] = []
+    for f in findings:
+        if not f.rule_id:
+            out.append(f)
+            continue
+        key = (f.path, f.rule_id)
+        if key in groups:
+            groups[key].also_lines.append(f.line)
+            continue
+        primary = f.model_copy(update={"also_lines": []})
+        groups[key] = primary
+        out.append(primary)
+    for f in out:
+        f.also_lines.sort()
+    return out
+
+
+# ---------- suggestion ----------
+
+_FENCE_RE = re.compile(r"^\s*```[\w+-]*\s*\n(.*?)\n?\s*```\s*$", re.DOTALL)
+_CODE_CHARS = set("()[]{}=<>;\"'`_")
+_CYRILLIC_RE = re.compile(r"[а-яА-ЯёЁ]")
+_ELLIPSIS_RE = re.compile(r"^\s*(?:#|//)?\s*(?:\.\.\.|…)\s*$", re.MULTILINE)
+
+
+def looks_like_code(text: str) -> bool:
+    """Отличает код от текстового совета вроде «Удалить старую версию функции»."""
+    s = text.strip()
+    if any(c in _CODE_CHARS for c in s):
+        return True
+    return not (_CYRILLIC_RE.search(s) or s.endswith("."))
+
+
+def _reindent(code: str, original_line: str) -> str:
+    """Если модель потеряла отступ, берём его из исходной строки — иначе suggestion сломает код."""
+    indent = original_line[: len(original_line) - len(original_line.lstrip())]
+    lines = code.split("\n")
+    non_empty = [ln for ln in lines if ln.strip()]
+    if not indent or not non_empty:
+        return code
+    if min(len(ln) - len(ln.lstrip()) for ln in non_empty) > 0:
+        return code
+    return "\n".join(indent + ln if ln.strip() else ln for ln in lines)
+
+
+def _prepare_suggestion(f: Finding, file: FileDiff) -> Finding:
+    end = f.end_line if f.end_line and f.end_line > f.line else None
+    range_ok = end is None or all(n in file.commentable_lines for n in range(f.line, end + 1))
+    if not range_ok:
+        end = None
+
+    raw = (f.suggestion or "").strip("\n")
+    if not raw.strip():
+        return f.model_copy(update={"end_line": end, "suggestion": None})
+    m = _FENCE_RE.match(raw)
+    code = m.group(1) if m else raw
+
+    if not looks_like_code(code):
+        # Это совет, а не код: переносим его в текст замечания.
+        message = f"{f.message.rstrip()}\n\n{code.strip()}"
+        return f.model_copy(update={"end_line": end, "suggestion": None, "message": message})
+
+    applicable = range_ok and f.line in file.commentable_lines and not _ELLIPSIS_RE.search(code)
+    if applicable:
+        code = _reindent(code, file.line_text.get(f.line, ""))
+    return f.model_copy(
+        update={"end_line": end if applicable else None, "suggestion": code, "apply_suggestion": applicable}
+    )
