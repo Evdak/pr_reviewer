@@ -144,26 +144,41 @@ def _graphql_calls(route) -> list[dict]:
     return [json.loads(c.request.content) for c in route.calls]
 
 
+def _stale(tid: str, *, can_resolve=False, can_minimize=True, minimized=False, **kw) -> dict:
+    node = {**_thread(outdated=True, **kw), "id": tid, "viewerCanResolve": can_resolve}
+    first = node["comments"]["nodes"][0]
+    node["comments"]["nodes"][0] = {
+        **first, "id": f"C_{tid}", "viewerCanMinimize": can_minimize, "isMinimized": minimized,
+    }
+    return node
+
+
+def _mutations(name: str) -> list[dict]:
+    return [c["variables"] for c in _graphql_calls(respx.mock["graphql"]) if name in c["query"]]
+
+
 @respx.mock
-async def test_outdated_bot_threads_are_resolved(settings):
+async def test_outdated_bot_threads_are_cleaned_up(settings):
     _mock_pr(respx.mock)
     mock_checks(respx.mock, threads=[
-        {**_thread(outdated=True), "id": "T_old"},  # код изменился — закрываем
-        {**_thread(outdated=True, author="human"), "id": "T_human"},  # чужое не трогаем
-        {**_thread(outdated=True, resolved=True), "id": "T_done"},  # уже закрыто
-        {**_thread(line=9), "id": "T_open"},  # актуальное — оставляем
+        _stale("T_resolve", can_resolve=True),  # есть право Contents: write — закрываем
+        _stale("T_minimize"),  # права нет — сворачиваем комментарий как устаревший
+        _stale("T_hidden", minimized=True),  # уже свёрнут
+        _stale("T_human", author="human"),  # чужое не трогаем
+        _stale("T_done", resolved=True),  # уже закрыто
+        {**_thread(line=9), "id": "T_open", "viewerCanResolve": True},  # актуальное — оставляем
     ])
     assert await _run(settings, FakeProvider([{"summary": "", "findings": []}]), _job()) == "reviewed"
-    mutations = [c for c in _graphql_calls(respx.mock["graphql"]) if "resolveReviewThread" in c["query"]]
-    assert [m["variables"]["id"] for m in mutations] == ["T_old"]
+    assert _mutations("resolveReviewThread") == [{"id": "T_resolve"}]
+    assert _mutations("minimizeComment") == [{"id": "C_T_minimize"}]
 
 
 @respx.mock
 async def test_resolve_outdated_can_be_disabled(settings):
     _mock_pr(respx.mock, config="resolve_outdated: false\n")
-    mock_checks(respx.mock, threads=[{**_thread(outdated=True), "id": "T_old"}])
+    mock_checks(respx.mock, threads=[_stale("T_old", can_resolve=True), _stale("T_min")])
     assert await _run(settings, FakeProvider([{"summary": "", "findings": []}]), _job()) == "reviewed"
-    assert not [c for c in _graphql_calls(respx.mock["graphql"]) if "resolveReviewThread" in c["query"]]
+    assert not _mutations("resolveReviewThread") and not _mutations("minimizeComment")
 
 
 @respx.mock

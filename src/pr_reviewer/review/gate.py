@@ -32,9 +32,10 @@ query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
           id
           isResolved
           isOutdated
+          viewerCanResolve
           path
           line
-          comments(first: 1) { nodes { author { login } body url } }
+          comments(first: 1) { nodes { id author { login } body url isMinimized viewerCanMinimize } }
         }
       }
     }
@@ -44,6 +45,14 @@ query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
 
 _RESOLVE_MUTATION = """
 mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }
+"""
+
+# Закрыть обсуждение (Resolve) приложение может только с правом Contents: write. Без него
+# сворачиваем устаревший комментарий бота — для этого хватает права на свои комментарии.
+_MINIMIZE_MUTATION = """
+mutation($id: ID!) {
+  minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { minimizedComment { isMinimized } }
+}
 """
 
 
@@ -97,6 +106,10 @@ class BotThread:
     severity: Severity | None  # None — комментарий старой версии бота, без маркера
     rule_id: str | None
     url: str | None
+    comment_id: str | None = None
+    can_resolve: bool = False
+    can_minimize: bool = False
+    minimized: bool = False
 
     @property
     def is_open(self) -> bool:
@@ -118,8 +131,11 @@ class ThreadState:
 
     @property
     def stale(self) -> list[BotThread]:
-        """Устаревшие (код в этом месте изменился), но всё ещё не закрытые обсуждения."""
-        return [t for t in self.threads if t.outdated and not t.resolved and t.id]
+        """Устаревшие (код в этом месте изменился) обсуждения, которые ещё не закрыты и не свёрнуты."""
+        return [
+            t for t in self.threads
+            if t.outdated and not t.resolved and (t.can_resolve or (t.can_minimize and not t.minimized))
+        ]
 
 
 async def fetch_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int, bot_login: str) -> ThreadState:
@@ -148,6 +164,10 @@ async def fetch_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int
                     severity=severity,
                     rule_id=rule,
                     url=first.get("url"),
+                    comment_id=first.get("id"),
+                    can_resolve=bool(node.get("viewerCanResolve")) and bool(node.get("id")),
+                    can_minimize=bool(first.get("viewerCanMinimize")) and bool(first.get("id")),
+                    minimized=bool(first.get("isMinimized")),
                 )
             )
         if not page["pageInfo"]["hasNextPage"]:
@@ -161,11 +181,17 @@ async def open_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int,
 
 
 async def resolve_threads(gh: GitHubClient, threads: list[BotThread]) -> int:
-    """Закрывает обсуждения бота. Возвращает, сколько удалось закрыть."""
+    """Закрывает обсуждения бота, а если прав на это нет — сворачивает их как устаревшие.
+
+    Возвращает, сколько обсуждений удалось убрать.
+    """
     done = 0
     for t in threads:
         try:
-            await gh.graphql(_RESOLVE_MUTATION, {"id": t.id})
+            if t.can_resolve:
+                await gh.graphql(_RESOLVE_MUTATION, {"id": t.id})
+            else:
+                await gh.graphql(_MINIMIZE_MUTATION, {"id": t.comment_id})
             done += 1
         except GitHubError as exc:
             if exc.transient:
