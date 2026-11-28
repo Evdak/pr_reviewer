@@ -243,7 +243,9 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
 
     # При полном ревью вручную модель повторит то, что уже висит открытым обсуждением, — не дублируем.
     open_keys = {(t.path, t.line, t.rule_id) for t in threads}
-    result.inline = [f for f in result.inline if (f.path, f.line, f.rule_id) not in open_keys]
+    fresh_inline = [f for f in result.inline if (f.path, f.line, f.rule_id) not in open_keys]
+    result.already_open = len(result.inline) - len(fresh_inline)
+    result.inline = fresh_inline
 
     gate = evaluate_gate(ctx.fail_on, threads=threads, file_issues=pr_file_issues, new_findings=result.inline)
     notice = None

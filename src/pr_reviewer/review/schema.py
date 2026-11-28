@@ -108,6 +108,7 @@ class ReviewResult:
     inline: list[Finding] = field(default_factory=list)  # привязаны к строкам diff
     general: list[Finding] = field(default_factory=list)  # строка вне diff — уходят в summary
     hidden_count: int = 0  # отсечены лимитом max_comments
+    already_open: int = 0  # совпали с открытыми обсуждениями прошлых ревью и не повторялись
     summaries: list[str] = field(default_factory=list)
     skipped_files: list[tuple[str, str]] = field(default_factory=list)  # (path, причина)
     failed_files: list[str] = field(default_factory=list)  # модель не дала валидный ответ

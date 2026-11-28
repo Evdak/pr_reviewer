@@ -175,7 +175,10 @@ async def test_manual_full_review_command(settings):
     assert await _run(settings, FakeProvider([LLM_ANSWER]), job) == "reviewed"
     assert _payload(reaction) == {"content": "eyes"}
     # замечание no-print на строке 3 уже висит открытым обсуждением — повторно не публикуем
-    assert "comments" not in _payload(post)
+    body = _payload(post)
+    assert "comments" not in body
+    assert "Новых замечаний нет. Ещё открыты замечания из прошлых ревью: 1" in body["body"]
+    assert "Замечаний не найдено" not in body["body"]
 
 
 @respx.mock

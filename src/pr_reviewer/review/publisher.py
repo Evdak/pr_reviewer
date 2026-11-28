@@ -22,6 +22,7 @@ _TEXT = {
         "title": "## 🤖 AI-ревью",
         "incremental": "Проверены только изменения после `{base}`.",
         "no_findings": "Замечаний не найдено.",
+        "only_open": "Новых замечаний нет. Ещё открыты замечания из прошлых ревью: {n} — см. обсуждения в коде.",
         "counts": "**Замечания:**",
         "comments": "комментариев в коде",
         "rules": "**Сработавшие правила:**",
@@ -43,6 +44,7 @@ _TEXT = {
         "title": "## 🤖 AI review",
         "incremental": "Only changes after `{base}` were reviewed.",
         "no_findings": "No issues found.",
+        "only_open": "No new findings. {n} findings from previous reviews are still open — see the code threads.",
         "counts": "**Findings:**",
         "comments": "inline comments",
         "rules": "**Rules triggered:**",
@@ -155,6 +157,8 @@ def render_summary(
             other = rules.get("", 0)
             tail = f" · {t['other']} ×{other}" if other else ""
             parts.append(f"{t['rules']} " + " · ".join(rule_items) + tail)
+    elif result.already_open:
+        parts.append(t["only_open"].format(n=result.already_open))
     elif not result.failed_files and not result.file_issues:
         parts.append(t["no_findings"])
 
