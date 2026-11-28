@@ -95,7 +95,7 @@ def graphql_threads(threads: list[dict] | None = None) -> dict:
 
 def mock_checks(router: respx.MockRouter, *, threads: list[dict] | None = None, runs: list[dict] | None = None):
     """Checks API + GraphQL. Возвращает (create, update) маршруты проверки."""
-    router.post(f"{API}/graphql").respond(json=graphql_threads(threads))
+    router.post(f"{API}/graphql", name="graphql").respond(json=graphql_threads(threads))
     router.get(f"{API}/repos/o/r/commits/{HEAD}/check-runs").respond(json={"check_runs": runs or []})
     create = router.post(f"{API}/repos/o/r/check-runs")
     create.respond(201, json={"id": 77})

@@ -72,6 +72,8 @@ class RepoConfig(BaseModel):
     fail_on: Literal["none", "info", "minor", "major", "critical"] | None = None
     # При блокирующих замечаниях ставить ревью со статусом «Changes requested», а не просто комментарий.
     request_changes: bool = False
+    # Закрывать (Resolve) свои обсуждения, ставшие Outdated: код в этом месте уже изменён.
+    resolve_outdated: bool = True
     instructions: str | None = None  # свободный текст: контекст проекта, соглашения
     rules: list[Rule] = []
 

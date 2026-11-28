@@ -34,6 +34,9 @@ _TEXT = {
         "skipped": "Не проверено",
         "failed": "модель не вернула корректный ответ",
         "also": "Также в строках: {lines}.",
+        "blocking": "⛔ **блокирует merge**",
+        "blocking_hint": "Блокировка снимется, когда код здесь изменится или обсуждение отметят Resolved "
+        "(если замечание неверное).",
         "suggestion": "Предлагаемый вариант:",
         "config_error": "⚠️ {msg}",
         "footer": "Модель: `{model}` · коммит `{sha}`",
@@ -56,6 +59,9 @@ _TEXT = {
         "skipped": "Not reviewed",
         "failed": "the model did not return a valid answer",
         "also": "Also on lines: {lines}.",
+        "blocking": "⛔ **blocks merge**",
+        "blocking_hint": "Unblocks once the code here changes or the thread is marked Resolved "
+        "(if the finding is wrong).",
         "suggestion": "Suggested change:",
         "config_error": "⚠️ {msg}",
         "footer": "Model: `{model}` · commit `{sha}`",
@@ -76,11 +82,17 @@ def _fence(code: str, info: str = "") -> str:
     return f"{fence}{info}\n{code.rstrip()}\n{fence}"
 
 
-def render_comment(f: Finding, language: str) -> str:
+def is_blocking(f: Finding, fail_on: Severity | None) -> bool:
+    return fail_on is not None and f.severity.rank >= fail_on.rank
+
+
+def render_comment(f: Finding, language: str, *, blocking: bool = False) -> str:
     t = _t(language)
     head = f"{_ICONS[f.severity]} **{t['sev'][f.severity.value]}**"
     if f.rule_id:
         head += f" · `{f.rule_id}`"
+    if blocking:
+        head += f" · {t['blocking']}"
     body = f"{head}\n\n{f.message.strip()}"
     if f.also_lines:
         body += "\n\n" + t["also"].format(lines=", ".join(map(str, f.also_lines)))
@@ -90,12 +102,14 @@ def render_comment(f: Finding, language: str) -> str:
             body += "\n\n" + _fence(f.suggestion, "suggestion")
         else:
             body += f"\n\n{t['suggestion']}\n{_fence(f.suggestion)}"
+    if blocking:
+        body += f"\n\n<sub>{t['blocking_hint']}</sub>"
     return body
 
 
-def review_comment_payload(f: Finding, language: str) -> dict:
+def review_comment_payload(f: Finding, language: str, fail_on: Severity | None = None) -> dict:
     # Скрытая метка нужна, чтобы потом по открытым обсуждениям понять, блокируют ли они merge.
-    body = f"{render_comment(f, language)}\n\n{finding_marker(f)}"
+    body = f"{render_comment(f, language, blocking=is_blocking(f, fail_on))}\n\n{finding_marker(f)}"
     payload = {"path": f.path, "side": "RIGHT", "body": body}
     if f.end_line and f.end_line > f.line:
         payload.update(start_line=f.line, start_side="RIGHT", line=f.end_line)
@@ -208,8 +222,9 @@ async def publish_review(
     summary: str,
     language: str,
     event: str = "COMMENT",
+    fail_on: Severity | None = None,
 ) -> dict:
-    comments = [review_comment_payload(f, language) for f in result.inline]
+    comments = [review_comment_payload(f, language, fail_on) for f in result.inline]
     try:
         return await gh.create_review(
             owner, repo, number, commit_id=head_sha, body=summary, comments=comments, event=event
@@ -223,7 +238,8 @@ async def publish_review(
         # Кнопка «Commit suggestion» работает только в inline-комментарии, здесь — обычный блок кода.
         plain = [f.model_copy(update={"apply_suggestion": False}) for f in result.inline]
         fallback = summary + "\n\n" + "\n\n---\n\n".join(
-            f"`{f.path}:{f.line}`\n\n{render_comment(f, language)}" for f in plain
+            f"`{f.path}:{f.line}`\n\n{render_comment(f, language, blocking=is_blocking(f, fail_on))}"
+            for f in plain
         )
         return await gh.create_review(
             owner, repo, number, commit_id=head_sha, body=fallback, comments=[], event=event

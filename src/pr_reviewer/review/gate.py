@@ -10,11 +10,14 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 
-from pr_reviewer.github.client import GitHubClient
+from pr_reviewer.github.client import GitHubClient, GitHubError
 from pr_reviewer.review.schema import FileIssue, Finding, Severity
+
+log = logging.getLogger(__name__)
 
 _FINDING_MARKER = "<!-- pr-reviewer:finding severity={severity} rule={rule} -->"
 _FINDING_RE = re.compile(r"<!-- pr-reviewer:finding severity=(\w+) rule=(\S*) -->")
@@ -26,6 +29,7 @@ query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
       reviewThreads(first: 100, after: $cursor) {
         pageInfo { hasNextPage endCursor }
         nodes {
+          id
           isResolved
           isOutdated
           path
@@ -36,6 +40,10 @@ query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
     }
   }
 }
+"""
+
+_RESOLVE_MUTATION = """
+mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }
 """
 
 
@@ -77,28 +85,93 @@ class GateResult:
         return not self.blocking
 
 
-async def open_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int, bot_login: str) -> list[OpenThread]:
-    """Нерешённые и неустаревшие обсуждения, начатые ботом, с важностью из скрытого маркера."""
+@dataclass(frozen=True)
+class BotThread:
+    """Обсуждение в коде, начатое ботом."""
+
+    id: str | None
+    path: str
+    line: int | None
+    resolved: bool
+    outdated: bool
+    severity: Severity | None  # None — комментарий старой версии бота, без маркера
+    rule_id: str | None
+    url: str | None
+
+    @property
+    def is_open(self) -> bool:
+        return not self.resolved and not self.outdated
+
+
+@dataclass
+class ThreadState:
+    threads: list[BotThread] = field(default_factory=list)
+
+    @property
+    def open(self) -> list[OpenThread]:
+        """Открытые замечания с известной важностью — только они участвуют в блокировке."""
+        return [
+            OpenThread(t.path, t.line, t.severity, t.rule_id, t.url)
+            for t in self.threads
+            if t.is_open and t.severity is not None
+        ]
+
+    @property
+    def stale(self) -> list[BotThread]:
+        """Устаревшие (код в этом месте изменился), но всё ещё не закрытые обсуждения."""
+        return [t for t in self.threads if t.outdated and not t.resolved and t.id]
+
+
+async def fetch_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int, bot_login: str) -> ThreadState:
     logins = {bot_login, bot_login.removesuffix("[bot]")}  # GraphQL отдаёт логин бота без [bot]
-    threads: list[OpenThread] = []
+    state = ThreadState()
     cursor: str | None = None
     while True:
         data = await gh.graphql(_THREADS_QUERY, {"owner": owner, "repo": repo, "number": number, "cursor": cursor})
         page = data["repository"]["pullRequest"]["reviewThreads"]
         for node in page["nodes"]:
-            if node["isResolved"] or node["isOutdated"] or not node["comments"]["nodes"]:
+            if not node["comments"]["nodes"]:
                 continue
             first = node["comments"]["nodes"][0]
             if ((first.get("author") or {}).get("login")) not in logins:
                 continue
             m = _FINDING_RE.search(first.get("body") or "")
-            if not m or m.group(1) not in Severity.__members__:
-                continue  # комментарии без маркера (старые версии бота) не блокируют
-            rule = None if m.group(2) == "-" else m.group(2)
-            threads.append(OpenThread(node["path"], node.get("line"), Severity(m.group(1)), rule, first.get("url")))
+            severity = Severity(m.group(1)) if m and m.group(1) in Severity.__members__ else None
+            rule = m.group(2) if m and m.group(2) != "-" else None
+            state.threads.append(
+                BotThread(
+                    id=node.get("id"),
+                    path=node["path"],
+                    line=node.get("line"),
+                    resolved=node["isResolved"],
+                    outdated=node["isOutdated"],
+                    severity=severity,
+                    rule_id=rule,
+                    url=first.get("url"),
+                )
+            )
         if not page["pageInfo"]["hasNextPage"]:
-            return threads
+            return state
         cursor = page["pageInfo"]["endCursor"]
+
+
+async def open_bot_threads(gh: GitHubClient, owner: str, repo: str, number: int, bot_login: str) -> list[OpenThread]:
+    """Нерешённые и неустаревшие обсуждения бота с важностью из скрытого маркера."""
+    return (await fetch_bot_threads(gh, owner, repo, number, bot_login)).open
+
+
+async def resolve_threads(gh: GitHubClient, threads: list[BotThread]) -> int:
+    """Закрывает обсуждения бота. Возвращает, сколько удалось закрыть."""
+    done = 0
+    for t in threads:
+        try:
+            await gh.graphql(_RESOLVE_MUTATION, {"id": t.id})
+            done += 1
+        except GitHubError as exc:
+            if exc.transient:
+                raise
+            log.warning("не удалось закрыть обсуждение %s: %s", t.url, exc)
+    return done
 
 
 def evaluate_gate(

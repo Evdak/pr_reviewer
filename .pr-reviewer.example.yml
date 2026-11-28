@@ -21,6 +21,9 @@ fail_on: major
 # Когда блокирующих замечаний не останется, бот сам снимет этот статус.
 request_changes: false
 
+# Закрывать (Resolve) свои обсуждения, ставшие Outdated, — код в этом месте уже изменён.
+resolve_outdated: true
+
 # Дополнительно к встроенному списку (lock-файлы, *.min.js, dist/ и т.п.)
 ignore:
   - "migrations/**"

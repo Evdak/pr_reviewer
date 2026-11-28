@@ -137,6 +137,33 @@ async def test_check_run_lifecycle_success(settings):
     # в комментарии есть скрытая метка важности — по ней потом считается блокировка
     assert "<!-- pr-reviewer:finding severity=major rule=- -->" in _payload(post)["comments"][0]["body"]
     assert _payload(post)["event"] == "COMMENT"
+    assert "блокирует merge" not in _payload(post)["comments"][0]["body"]  # major ниже порога critical
+
+
+def _graphql_calls(route) -> list[dict]:
+    return [json.loads(c.request.content) for c in route.calls]
+
+
+@respx.mock
+async def test_outdated_bot_threads_are_resolved(settings):
+    _mock_pr(respx.mock)
+    mock_checks(respx.mock, threads=[
+        {**_thread(outdated=True), "id": "T_old"},  # код изменился — закрываем
+        {**_thread(outdated=True, author="human"), "id": "T_human"},  # чужое не трогаем
+        {**_thread(outdated=True, resolved=True), "id": "T_done"},  # уже закрыто
+        {**_thread(line=9), "id": "T_open"},  # актуальное — оставляем
+    ])
+    assert await _run(settings, FakeProvider([{"summary": "", "findings": []}]), _job()) == "reviewed"
+    mutations = [c for c in _graphql_calls(respx.mock["graphql"]) if "resolveReviewThread" in c["query"]]
+    assert [m["variables"]["id"] for m in mutations] == ["T_old"]
+
+
+@respx.mock
+async def test_resolve_outdated_can_be_disabled(settings):
+    _mock_pr(respx.mock, config="resolve_outdated: false\n")
+    mock_checks(respx.mock, threads=[{**_thread(outdated=True), "id": "T_old"}])
+    assert await _run(settings, FakeProvider([{"summary": "", "findings": []}]), _job()) == "reviewed"
+    assert not [c for c in _graphql_calls(respx.mock["graphql"]) if "resolveReviewThread" in c["query"]]
 
 
 @respx.mock
@@ -149,6 +176,9 @@ async def test_blocking_with_request_changes(settings):
     review = _payload(post)
     assert review["event"] == "REQUEST_CHANGES"
     assert "Merge заблокирован" in review["body"]
+    # блокирующее замечание видно прямо в коде
+    comment = review["comments"][0]["body"]
+    assert "⛔ **блокирует merge**" in comment and "отметят Resolved" in comment
     done = _payload(update)
     assert done["conclusion"] == "failure" and done["output"]["title"] == "Блокирующих замечаний: 1"
 

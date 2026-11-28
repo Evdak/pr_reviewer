@@ -15,7 +15,7 @@ from pr_reviewer.llm.base import LLMProvider
 from pr_reviewer.review.checks import CheckReporter
 from pr_reviewer.review.diff import annotate_patch, prepare_files, restrict_to
 from pr_reviewer.review.engine import ReviewEngine
-from pr_reviewer.review.gate import OpenThread, evaluate_gate, open_bot_threads, parse_fail_on
+from pr_reviewer.review.gate import ThreadState, evaluate_gate, fetch_bot_threads, parse_fail_on, resolve_threads
 from pr_reviewer.review.publisher import find_last_reviewed_sha, publish_review, render_summary
 from pr_reviewer.review.repo_config import CONFIG_FILENAMES, RepoConfig, parse_repo_config
 from pr_reviewer.review.schema import Severity
@@ -154,14 +154,22 @@ async def _find_pr_number(gh: GitHubClient, job: ReviewJob) -> int:
     return 0
 
 
-async def _threads(ctx: _Ctx) -> list[OpenThread]:
+async def _threads(ctx: _Ctx) -> ThreadState:
     try:
-        return await open_bot_threads(ctx.gh, ctx.job.owner, ctx.job.repo, ctx.number, ctx.bot_login)
+        return await fetch_bot_threads(ctx.gh, ctx.job.owner, ctx.job.repo, ctx.number, ctx.bot_login)
     except GitHubError as exc:
         if exc.transient:
             raise
         log.warning("не удалось получить обсуждения PR: %s", exc)
-        return []
+        return ThreadState()
+
+
+async def _resolve_stale(ctx: _Ctx, state: ThreadState) -> None:
+    """Закрывает обсуждения бота, ставшие Outdated, чтобы в PR не копились неактуальные замечания."""
+    if not ctx.config.resolve_outdated or not state.stale:
+        return
+    done = await resolve_threads(ctx.gh, state.stale)
+    log.info("%s: закрыто устаревших обсуждений: %d", ctx.job.job_id, done)
 
 
 async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFactory) -> str:
@@ -201,13 +209,15 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
         file_issues = [i for i in file_issues if i.path in pr_paths]
         static_findings = [f for f in static_findings if f.line in allowed.get(f.path, set())]
 
-    threads = await _threads(ctx)
+    thread_state = await _threads(ctx)
+    threads = thread_state.open
     if not prepared.files and not file_issues and not static_findings:
         log.info("%s: нечего ревьюить", job.job_id)
         gate = evaluate_gate(ctx.fail_on, threads=threads, file_issues=pr_file_issues)
         await ctx.checks.finish_gate(gate)
         if gate.passed:
             await _dismiss_changes_requested(ctx)
+        await _resolve_stale(ctx, thread_state)
         return "skipped:nothing-to-review"
 
     provider = provider_factory(
@@ -273,10 +283,12 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
         summary=summary,
         language=ctx.language,
         event=event,
+        fail_on=ctx.fail_on,
     )
     await ctx.checks.finish_gate(gate, review_url=review.get("html_url"))
     if gate.passed:
         await _dismiss_changes_requested(ctx)
+    await _resolve_stale(ctx, thread_state)
     log.info(
         "%s: опубликовано ревью (inline=%d, вне diff=%d, блокирующих=%d)",
         job.job_id, len(result.inline), len(result.general), len(gate.blocking),
@@ -295,7 +307,7 @@ async def _reevaluate_gate(ctx: _Ctx) -> str:
         ctx.checks.attach(latest)
     pr_files = await ctx.gh.list_pull_files(ctx.job.owner, ctx.job.repo, ctx.number)
     file_issues, _ = run_static_checks(pr_files, ctx.language)
-    gate = evaluate_gate(ctx.fail_on, threads=await _threads(ctx), file_issues=file_issues)
+    gate = evaluate_gate(ctx.fail_on, threads=(await _threads(ctx)).open, file_issues=file_issues)
     await ctx.checks.finish_gate(gate)
     if gate.passed:
         await _dismiss_changes_requested(ctx)
