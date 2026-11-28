@@ -99,6 +99,10 @@ def test_non_applicable_suggestions():
     f = _prepare_suggestion(_finding(line=3, end_line=40, suggestion="x = 1"), _file())
     assert not f.apply_suggestion and f.end_line is None
     assert "Предлагаемый вариант:" in render_comment(f, "ru")
+    # реальный случай GigaChat: одну строку "except Exception:" заменяет тремя, без end_line
+    code = 'except Exception as e:\n    logger.error("x: %s", e)\n    raise'
+    f = _prepare_suggestion(_finding(line=3, suggestion=code), _file())
+    assert not f.apply_suggestion and f.suggestion == code
     # заглушка "..." — это не готовая замена
     f = _prepare_suggestion(_finding(suggestion="import logging\n...\nlogger.info(x)"), _file())
     assert not f.apply_suggestion

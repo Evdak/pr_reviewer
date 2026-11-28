@@ -213,7 +213,14 @@ def _prepare_suggestion(f: Finding, file: FileDiff) -> Finding:
         message = f"{f.message.rstrip()}\n\n{code.strip()}"
         return f.model_copy(update={"end_line": end, "suggestion": None, "message": message})
 
-    applicable = range_ok and f.line in file.commentable_lines and not _ELLIPSIS_RE.search(code)
+    # Модели нередко предлагают несколько строк вместо одной, не указав end_line, — например,
+    # заменяют "except Exception:" на "except ... as e: / log / raise", а старое тело блока
+    # остаётся ниже. Кнопку «Commit suggestion» даём, только если число строк совпадает с диапазоном.
+    target_len = (end or f.line) - f.line + 1
+    same_size = len(code.split("\n")) == target_len
+    applicable = (
+        range_ok and same_size and f.line in file.commentable_lines and not _ELLIPSIS_RE.search(code)
+    )
     if applicable:
         code = _reindent(code, file.line_text.get(f.line, ""))
     return f.model_copy(
