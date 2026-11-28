@@ -105,3 +105,50 @@ class GitHubClient:
             payload["comments"] = comments
         resp = await self._request("POST", f"/repos/{owner}/{repo}/pulls/{number}/reviews", json=payload)
         return resp.json()
+
+    async def dismiss_review(self, owner: str, repo: str, number: int, review_id: int, message: str) -> None:
+        await self._request(
+            "PUT",
+            f"/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/dismissals",
+            json={"message": message, "event": "DISMISS"},
+        )
+
+    async def list_pulls_for_commit(self, owner: str, repo: str, sha: str) -> list[dict]:
+        return (await self._request("GET", f"/repos/{owner}/{repo}/commits/{sha}/pulls")).json()
+
+    async def add_comment_reaction(self, owner: str, repo: str, comment_id: int, content: str) -> None:
+        await self._request(
+            "POST", f"/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions", json={"content": content}
+        )
+
+    # --- Checks API ---
+
+    async def create_check_run(self, owner: str, repo: str, payload: dict) -> dict:
+        return (await self._request("POST", f"/repos/{owner}/{repo}/check-runs", json=payload)).json()
+
+    async def update_check_run(self, owner: str, repo: str, check_run_id: int, payload: dict) -> dict:
+        resp = await self._request("PATCH", f"/repos/{owner}/{repo}/check-runs/{check_run_id}", json=payload)
+        return resp.json()
+
+    async def list_check_runs(self, owner: str, repo: str, ref: str, name: str) -> list[dict]:
+        resp = await self._request(
+            "GET",
+            f"/repos/{owner}/{repo}/commits/{ref}/check-runs",
+            params={"check_name": name, "filter": "all", "per_page": 20},
+        )
+        return resp.json().get("check_runs", [])
+
+    # --- GraphQL (статус обсуждений есть только там) ---
+
+    @property
+    def graphql_url(self) -> str:
+        if self._api.endswith("/api/v3"):  # GitHub Enterprise Server
+            return self._api[: -len("/v3")] + "/graphql"
+        return f"{self._api}/graphql"
+
+    async def graphql(self, query: str, variables: dict) -> dict:
+        resp = await self._request("POST", self.graphql_url, json={"query": query, "variables": variables})
+        data = resp.json()
+        if data.get("errors"):
+            raise GitHubError(400, f"GraphQL: {data['errors'][0].get('message')}")
+        return data["data"]

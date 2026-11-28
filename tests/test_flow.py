@@ -71,7 +71,7 @@ def test_webhook(settings):
 
     (job,) = queue.jobs.values()
     assert job == {"installation_id": 42, "owner": "o", "repo": "r", "number": 1, "head_sha": HEAD,
-                   "action": "opened"}
+                   "action": "opened", "mode": "auto", "comment_id": None, "nonce": ""}
 
 
 # ---------- задача ревью ----------
@@ -87,6 +87,23 @@ LLM_ANSWER = {
 }
 
 
+def graphql_threads(threads: list[dict] | None = None) -> dict:
+    return {"data": {"repository": {"pullRequest": {"reviewThreads": {
+        "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": threads or [],
+    }}}}}
+
+
+def mock_checks(router: respx.MockRouter, *, threads: list[dict] | None = None, runs: list[dict] | None = None):
+    """Checks API + GraphQL. Возвращает (create, update) маршруты проверки."""
+    router.post(f"{API}/graphql").respond(json=graphql_threads(threads))
+    router.get(f"{API}/repos/o/r/commits/{HEAD}/check-runs").respond(json={"check_runs": runs or []})
+    create = router.post(f"{API}/repos/o/r/check-runs")
+    create.respond(201, json={"id": 77})
+    update = router.patch(f"{API}/repos/o/r/check-runs/77")
+    update.respond(json={"id": 77})
+    return create, update
+
+
 def _mock_github(router: respx.MockRouter, *, reviews=None, compare=None, review_status=200):
     router.get(f"{API}/repos/o/r/pulls/1").respond(json=PR)
     router.get(f"{API}/repos/o/r/contents/.pr-reviewer.yml", params={"ref": BASE}).respond(text=RULES)
@@ -94,6 +111,7 @@ def _mock_github(router: respx.MockRouter, *, reviews=None, compare=None, review
     router.get(f"{API}/repos/o/r/pulls/1/files").respond(json=PR_FILES)
     if compare is not None:
         router.get(f"{API}/repos/o/r/compare/{PREV}...{HEAD}").respond(json=compare)
+    mock_checks(router)
     return router.post(f"{API}/repos/o/r/pulls/1/reviews")
 
 

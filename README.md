@@ -28,6 +28,37 @@ GitHub ──webhook──▶ FastAPI /webhook ──▶ Redis (arq) ──▶ w
 - Если исправление — прямая замена строк, оно публикуется блоком `suggestion`, и автор может применить
   его кнопкой *Commit suggestion*. Текстовые советы остаются в описании замечания.
 
+### Проверка в PR и блокировка merge
+
+Бот создаёт в PR проверку **AI Review** — рядом с CI. Пока идёт ревью, она в статусе *in progress*,
+по итогу — ✅ или ❌ со списком блокирующих замечаний и ссылкой на ревью.
+
+Проверка падает, если в PR есть **открытые** замечания с важностью не ниже `fail_on`
+(по умолчанию `critical`; задаётся в `.pr-reviewer.yml` или `DEFAULT_FAIL_ON`):
+- inline-обсуждения бота, которые не *Resolved* и не *Outdated*;
+- проблемы файлов (`secret-file` и т.п.), пока файл есть в PR.
+
+Чтобы снять блокировку — исправьте код (обсуждение станет *Outdated*) или отметьте обсуждение как
+*Resolved*, если замечание неверное. Проверка пересчитается сама, без обращения к модели.
+
+**Чтобы проверка реально запрещала merge**, включите в репозитории:
+*Settings → Branches → Add rule* (или *Rulesets*) → ветка `main` → **Require status checks to pass** →
+выберите **AI Review** (появится в списке после первого запуска).
+
+С `request_changes: true` бот при блокирующих замечаниях ставит ревью *Changes requested* (красный статус
+в Reviewers), а когда блокировок не остаётся — сам снимает его.
+
+> Назначить бота ревьюером вручную нельзя: GitHub разрешает запрашивать ревью только у людей и команд.
+> Бот появляется в разделе Reviewers сам — после первого ревью.
+
+### Ручной запуск
+
+Полное ревью всего PR (даже если этот коммит уже проверялся, и даже для draft):
+- комментарий **`/review`** в PR — бот поставит 👀 и начнёт ревью. Запускать могут автор PR и участники
+  с доступом к репозиторию (owner, member, collaborator);
+- кнопка **Re-run** у проверки AI Review;
+- кнопка **«Полное ревью»** на странице проверки (*Checks → AI Review*).
+
 ### Проверки без модели
 
 До обращения к LLM выполняются детерминированные проверки — по всем файлам PR, включая исключённые `ignore`:
@@ -54,8 +85,11 @@ GitHub ──webhook──▶ FastAPI /webhook ──▶ Redis (arq) ──▶ w
 |---|---|
 | Webhook URL | `https://<ваш-хост>/webhook` |
 | Webhook secret | случайная строка → `GITHUB_WEBHOOK_SECRET` |
-| Repository permissions | **Pull requests**: Read & write, **Contents**: Read-only, **Metadata**: Read-only |
-| Subscribe to events | **Pull request** |
+| Repository permissions | **Pull requests**: Read & write, **Checks**: Read & write, **Contents**: Read-only, **Metadata**: Read-only, **Issues**: Read-only |
+| Subscribe to events | **Pull request**, **Check run**, **Issue comment**, **Pull request review thread** |
+
+После изменения прав владелец установки должен их подтвердить: GitHub пришлёт письмо, или откройте
+*Settings → Applications → Installed GitHub Apps → приложение → Review request*.
 
 После создания: запишите **App ID** в `GITHUB_APP_ID`, сгенерируйте **private key** и сохраните его
 в `secrets/github-app.pem`. Установите приложение (*Install App*) на нужные репозитории или организацию.

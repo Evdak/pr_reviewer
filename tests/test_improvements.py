@@ -18,7 +18,7 @@ from pr_reviewer.review.secrets import find_secrets, redact
 from pr_reviewer.review.static_checks import run_static_checks
 
 from .conftest import SAMPLE_PATCH, FakeProvider
-from .test_flow import API, BASE, HEAD, PR, _run
+from .test_flow import API, BASE, HEAD, PR, _run, mock_checks
 
 INDENTED_PATCH = """@@ -1,4 +1,5 @@
  def f(x):
@@ -227,6 +227,7 @@ def _mock_minimal(router, *, files, config_text: str | None = "rules: []"):
     )
     router.get(f"{API}/repos/o/r/pulls/1/reviews").respond(json=[])
     router.get(f"{API}/repos/o/r/pulls/1/files").respond(json=files)
+    mock_checks(router)
     return router.post(f"{API}/repos/o/r/pulls/1/reviews")
 
 

@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     skip_bot_authors: bool = True
     # Ревьюить только репозитории, где в base-ветке есть .pr-reviewer.yml (явное включение).
     require_repo_config: bool = False
+    # Имя проверки (Check Run) в PR. Его же выбирают в Branch protection → Require status checks.
+    check_name: str = "AI Review"
+    # С какой важности замечания проверка падает (если в .pr-reviewer.yml не задано иное):
+    # none | info | minor | major | critical
+    default_fail_on: str = "critical"
+    # Команда в комментарии для ручного запуска полного ревью.
+    review_command: str = "/review"
 
     # --- Очередь ---
     redis_url: str = "redis://localhost:6379/0"

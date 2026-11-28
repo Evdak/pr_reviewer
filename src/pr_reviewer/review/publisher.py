@@ -7,6 +7,7 @@ import re
 from collections import Counter, defaultdict
 
 from pr_reviewer.github.client import GitHubClient, GitHubError
+from pr_reviewer.review.gate import finding_marker
 from pr_reviewer.review.schema import FileIssue, Finding, ReviewResult, Severity
 
 log = logging.getLogger(__name__)
@@ -91,7 +92,9 @@ def render_comment(f: Finding, language: str) -> str:
 
 
 def review_comment_payload(f: Finding, language: str) -> dict:
-    payload = {"path": f.path, "side": "RIGHT", "body": render_comment(f, language)}
+    # Скрытая метка нужна, чтобы потом по открытым обсуждениям понять, блокируют ли они merge.
+    body = f"{render_comment(f, language)}\n\n{finding_marker(f)}"
+    payload = {"path": f.path, "side": "RIGHT", "body": body}
     if f.end_line and f.end_line > f.line:
         payload.update(start_line=f.line, start_side="RIGHT", line=f.end_line)
     else:
@@ -121,9 +124,12 @@ def render_summary(
     model_label: str,
     incremental_base: str | None = None,
     config_error: str | None = None,
+    notice: str | None = None,
 ) -> str:
     t = _t(language)
     parts = [t["title"]]
+    if notice:
+        parts.append(notice)
     if config_error:
         parts.append(t["config_error"].format(msg=config_error))
     if incremental_base:
@@ -197,11 +203,12 @@ async def publish_review(
     result: ReviewResult,
     summary: str,
     language: str,
+    event: str = "COMMENT",
 ) -> dict:
     comments = [review_comment_payload(f, language) for f in result.inline]
     try:
         return await gh.create_review(
-            owner, repo, number, commit_id=head_sha, body=summary, comments=comments
+            owner, repo, number, commit_id=head_sha, body=summary, comments=comments, event=event
         )
     except GitHubError as exc:
         if exc.status != 422 or not comments:
@@ -214,4 +221,6 @@ async def publish_review(
         fallback = summary + "\n\n" + "\n\n---\n\n".join(
             f"`{f.path}:{f.line}`\n\n{render_comment(f, language)}" for f in plain
         )
-        return await gh.create_review(owner, repo, number, commit_id=head_sha, body=fallback, comments=[])
+        return await gh.create_review(
+            owner, repo, number, commit_id=head_sha, body=fallback, comments=[], event=event
+        )

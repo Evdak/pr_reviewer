@@ -40,6 +40,8 @@ async def review_pr(ctx: dict, **job_kwargs) -> str:
     http: httpx.AsyncClient = ctx["http"]
     auth: GitHubAppAuth = ctx["auth"]
     job = ReviewJob(**job_kwargs)
+    attempt = ctx.get("job_try", 1)
+    final_attempt = attempt >= settings.job_max_tries
     try:
         token = await auth.installation_token(job.installation_id, http)
         bot_login = settings.github_bot_login or await auth.bot_login(http)
@@ -50,15 +52,19 @@ async def review_pr(ctx: dict, **job_kwargs) -> str:
             settings=settings,
             bot_login=bot_login,
             provider_factory=lambda provider, model: create_provider(settings, provider, model),
+            attempt=attempt,
+            final_attempt=final_attempt,
         )
     except (GitHubError, LLMError) as exc:
-        if exc.transient:
+        if exc.transient and not final_attempt:
             delay = 30 * ctx.get("job_try", 1)
             log.warning("%s: временная ошибка, повтор через %ss: %s", job.job_id, delay, exc)
             raise Retry(defer=delay) from exc
         log.error("%s: ошибка без повтора: %s", job.job_id, exc)
         raise
     except httpx.TransportError as exc:
+        if final_attempt:
+            raise
         delay = 30 * ctx.get("job_try", 1)
         log.warning("%s: сетевая ошибка, повтор через %ss: %s", job.job_id, delay, exc)
         raise Retry(defer=delay) from exc

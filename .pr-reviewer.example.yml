@@ -12,6 +12,15 @@ language: ru                 # язык комментариев: ru | en
 max_comments: 20             # максимум inline-комментариев в одном ревью
 min_severity: minor          # info | minor | major | critical
 
+# Проверка «AI Review» падает, если есть открытые замечания с этой важностью и выше.
+# Чтобы это блокировало merge, включите Branch protection → Require status checks → «AI Review».
+# none — никогда не блокировать. По умолчанию: critical (секреты, критичные баги).
+fail_on: major
+
+# При блокирующих замечаниях ставить ревью «Changes requested» (красный статус в Reviewers).
+# Когда блокирующих замечаний не останется, бот сам снимет этот статус.
+request_changes: false
+
 # Дополнительно к встроенному списку (lock-файлы, *.min.js, dist/ и т.п.)
 ignore:
   - "migrations/**"

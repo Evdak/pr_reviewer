@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 from pr_reviewer.api.security import verify_signature
 from pr_reviewer.config import Settings, get_settings
-from pr_reviewer.jobs import parse_pull_request_event
+from pr_reviewer.jobs import parse_event
 from pr_reviewer.logging_setup import setup_logging
 
 log = logging.getLogger(__name__)
@@ -66,15 +66,13 @@ def create_app(settings: Settings | None = None, queue: JobQueue | None = None) 
 
         if x_github_event == "ping":
             return JSONResponse({"status": "pong"})
-        if x_github_event != "pull_request":
-            return JSONResponse({"status": "ignored", "reason": f"event '{x_github_event}'"}, status_code=202)
 
         try:
             payload = json.loads(body)
         except json.JSONDecodeError as exc:
             raise HTTPException(status_code=400, detail="invalid json") from exc
 
-        job, reason = parse_pull_request_event(payload, settings)
+        job, reason = parse_event(x_github_event, payload, settings, x_github_delivery)
         if job is None:
             log.info("delivery %s пропущен: %s", x_github_delivery, reason)
             return JSONResponse({"status": "ignored", "reason": reason}, status_code=202)

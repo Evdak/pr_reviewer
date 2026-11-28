@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -66,6 +67,11 @@ class RepoConfig(BaseModel):
     use_default_ignore: bool = True
     max_comments: int = Field(default=20, ge=0)
     min_severity: Severity = Severity.minor
+    # С какой важности открытые замечания роняют проверку (и блокируют merge при Branch protection).
+    # none — никогда не блокировать. Не задано — значение сервиса (DEFAULT_FAIL_ON).
+    fail_on: Literal["none", "info", "minor", "major", "critical"] | None = None
+    # При блокирующих замечаниях ставить ревью со статусом «Changes requested», а не просто комментарий.
+    request_changes: bool = False
     instructions: str | None = None  # свободный текст: контекст проекта, соглашения
     rules: list[Rule] = []
 
