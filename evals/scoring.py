@@ -215,6 +215,8 @@ class Totals:
     rule_ok: int = 0
     block_checked: int = 0
     block_ok: int = 0
+    false_clean_blocks: int = 0
+    missed_blocks: int = 0
     forbidden_hits: int = 0
     clean_cases: int = 0
     clean_cases_quiet: int = 0  # чистые примеры, где не было ни одного лишнего замечания
@@ -242,6 +244,9 @@ class Totals:
         if score.block_ok is not None:
             self.block_checked += 1
             self.block_ok += score.block_ok
+            if not score.block_ok:
+                self.false_clean_blocks += score.predicted_block and not case.expected
+                self.missed_blocks += not score.predicted_block
         self.forbidden_hits += len(score.forbidden_hits)
         if not case.expected:
             self.clean_cases += 1
@@ -257,6 +262,8 @@ class Totals:
             "precision": self._pct(self.matched_findings, self.findings),
             "severity_accuracy": self._pct(self.severity_ok, self.severity_checked),
             "rule_accuracy": self._pct(self.rule_ok, self.rule_checked),
+            "false_clean_blocks": self.false_clean_blocks,
+            "missed_blocks": self.missed_blocks,
             "block_accuracy": self._pct(self.block_ok, self.block_checked),
             "clean_quiet": self._pct(self.clean_cases_quiet, self.clean_cases),
             "forbidden_hits": self.forbidden_hits,

@@ -88,7 +88,7 @@ class LLMReview(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     summary: str = ""
-    findings: list[Finding] = []
+    findings: list[Finding]
 
 
 @dataclass(frozen=True)

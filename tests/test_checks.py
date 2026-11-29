@@ -298,3 +298,18 @@ async def test_llm_failure_marks_check_neutral(settings):
         pass
     done = _payload(update)
     assert done["conclusion"] == "neutral" and "401 Unauthorized" in done["output"]["summary"]
+
+
+@respx.mock
+async def test_incomplete_review_stays_incomplete_until_successful_retry(settings):
+    post = _mock_pr(respx.mock)
+    _, update = mock_checks(respx.mock)
+    assert await _run(settings, FakeProvider([{}, {}]), _job()) == "incomplete"
+    assert _payload(update)["conclusion"] == "action_required"
+    assert "app.py" in _payload(post)["body"]
+
+    review = {"user": {"login": BOT}, "body": _payload(post)["body"]}
+    _mock_pr(respx.mock, reviews=[review])
+    assert await _run(settings, FakeProvider([]), _job(mode="gate")) == "gate:incomplete"
+    assert await _run(settings, FakeProvider([{"findings": []}]), _job()) == "reviewed"
+    assert _payload(update)["conclusion"] == "success"

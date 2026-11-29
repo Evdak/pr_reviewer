@@ -42,7 +42,7 @@ expected:
     min_severity: major
   - id: duplicate-definition
     path: grillboss/cards/review_sample.py
-    lines: [10]
+    lines: [1, 10]
     min_severity: minor
-    keywords: [дубл, переопредел, повтор, ещё раз, duplicate, redefin, затира]
+    keywords: [дважды, дубл, переопредел, повтор, ещё раз, duplicate, redefin, затира]
 expect_block: true

@@ -352,6 +352,8 @@ def _print_report(cases: list[Case], per_case: dict, totals: Totals) -> None:
           f"({totals.severity_ok}/{totals.severity_checked})")
     print(f"  Верное решение о блокировке merge:   {pct(m['block_accuracy'])}  "
           f"({totals.block_ok}/{totals.block_checked})")
+    print(f"  Ложных блокировок чистых PR:         {totals.false_clean_blocks}")
+    print(f"  Пропущенных блокировок:              {totals.missed_blocks}")
     print(f"  Чистые примеры без лишних замечаний: {pct(m['clean_quiet'])}  "
           f"({totals.clean_cases_quiet}/{totals.clean_cases})")
     print(f"  Срабатываний на ловушки:             {m['forbidden_hits']}")

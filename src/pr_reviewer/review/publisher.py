@@ -12,8 +12,8 @@ from pr_reviewer.review.schema import FileIssue, Finding, ReviewResult, Severity
 
 log = logging.getLogger(__name__)
 
-_MARKER = "<!-- pr-reviewer:sha={sha} -->"
-_MARKER_RE = re.compile(r"<!-- pr-reviewer:sha=([0-9a-f]{7,40}) -->")
+_MARKER = "<!-- pr-reviewer:sha={sha}{status} -->"
+_MARKER_RE = re.compile(r"<!-- pr-reviewer:sha=([0-9a-f]{7,40})( incomplete)? -->")
 _ICONS = {Severity.critical: "🔴", Severity.major: "🟠", Severity.minor: "🟡", Severity.info: "🔵"}
 _MAX_FILES_PER_ISSUE = 10
 
@@ -196,19 +196,24 @@ def render_summary(
     if result.ignored_count:
         footer += t["ignored"].format(n=result.ignored_count)
     parts.append(f"<sub>{footer}</sub>")
-    parts.append(_MARKER.format(sha=head_sha))
+    parts.append(_MARKER.format(sha=head_sha, status=" incomplete" if result.failed_files else ""))
     return "\n\n".join(parts)
 
 
-def find_last_reviewed_sha(reviews: list[dict], bot_login: str) -> str | None:
-    """SHA коммита, на котором бот оставил последнее ревью (из скрытого маркера)."""
+def last_review_status(reviews: list[dict], bot_login: str) -> tuple[str | None, bool]:
+    """Коммит последнего ревью бота и признак неполного ответа модели."""
     for review in reversed(reviews):
         if (review.get("user") or {}).get("login") != bot_login:
             continue
         m = _MARKER_RE.search(review.get("body") or "")
         if m:
-            return m.group(1)
-    return None
+            return m.group(1), bool(m.group(2))
+    return None, False
+
+
+def find_last_reviewed_sha(reviews: list[dict], bot_login: str) -> str | None:
+    sha, incomplete = last_review_status(reviews, bot_login)
+    return None if incomplete else sha
 
 
 async def publish_review(

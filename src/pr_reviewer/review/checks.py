@@ -19,6 +19,7 @@ _TEXT = {
     "ru": {
         "running": "Идёт ревью…",
         "running_summary": "Модель проверяет изменения. Результат появится здесь и в ревью PR.",
+        "incomplete": "Ревью неполное: модель не проверила часть файлов",
         "passed": "Блокирующих замечаний нет",
         "failed": "Блокирующих замечаний: {n}",
         "threshold": "Merge блокируется замечаниями с важностью `{sev}` и выше.",
@@ -37,6 +38,7 @@ _TEXT = {
     "en": {
         "running": "Review in progress…",
         "running_summary": "The model is reviewing the changes. Results will appear here and in the PR review.",
+        "incomplete": "Review incomplete: the model could not review all files",
         "passed": "No blocking findings",
         "failed": "Blocking findings: {n}",
         "threshold": "Merging is blocked by findings with severity `{sev}` or higher.",
@@ -172,6 +174,12 @@ class CheckReporter:
         parts.append(t["manual"].format(cmd=self._command))
         title = t["failed"].format(n=len(gate.blocking)) if gate.blocking else t["passed"]
         await self._complete("failure" if gate.blocking else "success", title, "\n\n".join(parts), details)
+
+    async def finish_incomplete(self, review_url: str | None) -> None:
+        parts = [self._t["manual"].format(cmd=self._command)]
+        if review_url:
+            parts.append(self._t["review_link"].format(url=review_url))
+        await self._complete("action_required", self._t["incomplete"], "\n\n".join(parts))
 
     async def finish_error(self, error: str) -> None:
         summary = self._t["error_summary"].format(err=error[:500], cmd=self._command)

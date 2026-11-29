@@ -16,7 +16,7 @@ from pr_reviewer.review.checks import CheckReporter
 from pr_reviewer.review.diff import annotate_patch, prepare_files, restrict_to
 from pr_reviewer.review.engine import ReviewEngine
 from pr_reviewer.review.gate import ThreadState, evaluate_gate, fetch_bot_threads, parse_fail_on, resolve_threads
-from pr_reviewer.review.publisher import find_last_reviewed_sha, publish_review, render_summary
+from pr_reviewer.review.publisher import last_review_status, publish_review, render_summary
 from pr_reviewer.review.repo_config import CONFIG_FILENAMES, RepoConfig, parse_repo_config
 from pr_reviewer.review.schema import Severity
 from pr_reviewer.review.static_checks import SECRET_FILE_RULE, run_static_checks
@@ -124,10 +124,12 @@ async def run_review(
         reviews=await gh.list_reviews(job.owner, job.repo, number),
     )
 
+    last_sha, incomplete = last_review_status(ctx.reviews, bot_login)
     if job.mode == "gate":
-        return await _reevaluate_gate(ctx)
+        return await _reevaluate_gate(ctx, last_sha, incomplete)
 
-    last_sha = find_last_reviewed_sha(ctx.reviews, bot_login)
+    if incomplete:
+        last_sha = None  # Следующий запуск проверяет весь PR, включая пропущенные файлы.
     if job.mode == "auto" and last_sha == head_sha:
         return "skipped:already-reviewed"
 
@@ -285,6 +287,10 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
         event=event,
         fail_on=ctx.fail_on,
     )
+    if result.failed_files:
+        await ctx.checks.finish_incomplete(review.get("html_url"))
+        await _resolve_stale(ctx, thread_state)
+        return "incomplete"
     await ctx.checks.finish_gate(gate, review_url=review.get("html_url"))
     if gate.passed:
         await _dismiss_changes_requested(ctx)
@@ -296,12 +302,14 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
     return "reviewed"
 
 
-async def _reevaluate_gate(ctx: _Ctx) -> str:
+async def _reevaluate_gate(ctx: _Ctx, last_sha: str | None, incomplete: bool) -> str:
     """Обсуждение resolved/unresolved: пересчитать статус проверки без обращения к модели."""
     latest = await ctx.checks.find_latest()
     if latest and latest.get("status") != "completed":
         return "gate:review-running"  # идущее ревью само выставит итог
-    if latest is None and not find_last_reviewed_sha(ctx.reviews, ctx.bot_login):
+    if incomplete or (latest and latest.get("conclusion") == "action_required"):
+        return "gate:incomplete"
+    if latest is None and not last_sha:
         return "gate:never-reviewed"
     if latest:
         ctx.checks.attach(latest)

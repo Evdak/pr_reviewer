@@ -7,10 +7,12 @@
   "timestamp": "20261129-221926",
   "updated": "20261129-221926",
   "metrics": {
-    "recall": 86.8,
-    "precision": 72.7,
+    "recall": 92.1,
+    "precision": 76.4,
     "severity_accuracy": 100.0,
     "rule_accuracy": 100.0,
+    "false_clean_blocks": 5,
+    "missed_blocks": 1,
     "block_accuracy": 83.3,
     "clean_quiet": 30.0,
     "forbidden_hits": 7,
@@ -19,15 +21,17 @@
   },
   "totals": {
     "expected": 38,
-    "found": 33,
+    "found": 35,
     "findings": 55,
-    "matched_findings": 40,
-    "severity_checked": 31,
-    "severity_ok": 31,
+    "matched_findings": 42,
+    "severity_checked": 33,
+    "severity_ok": 33,
     "rule_checked": 10,
     "rule_ok": 10,
     "block_checked": 36,
     "block_ok": 30,
+    "false_clean_blocks": 5,
+    "missed_blocks": 1,
     "forbidden_hits": 7,
     "clean_cases": 10,
     "clean_cases_quiet": 3,
@@ -196,25 +200,14 @@
               },
               {
                 "id": "duplicate-definition",
-                "found": false,
-                "severity_ok": null,
+                "found": true,
+                "severity_ok": true,
                 "rule_ok": null,
-                "severity": null
+                "severity": "major"
               }
             ],
-            "matched_findings": 2,
-            "extra_findings": [
-              {
-                "path": "grillboss/cards/review_sample.py",
-                "lines": [
-                  1
-                ],
-                "severity": "major",
-                "rule": null,
-                "message": "Функция calculate_balance_adjustment объявлена дважды. Второе объявление перезапишет первое, а первое останется неиспользуемым. Удалите дубликат и оставьте одну корректную реализацию.",
-                "suggestion": "def calculate_balance_adjustment(current_balance, requested_balance):\n    try:\n        adjustment = int(requested_balance - current_balance)\n        logging.getLogger(__name__).info(\"Balance adjustment: %s\", adjustment)\n        return adjustment\n    except Exception:\n        logging.getLogger(__name__).exception(\"Failed to calculate balance adjustment\")\n        return 0"
-              }
-            ],
+            "matched_findings": 3,
+            "extra_findings": [],
             "forbidden_hits": [],
             "predicted_block": true,
             "block_ok": true
@@ -284,25 +277,14 @@
               },
               {
                 "id": "duplicate-definition",
-                "found": false,
-                "severity_ok": null,
+                "found": true,
+                "severity_ok": true,
                 "rule_ok": null,
-                "severity": null
+                "severity": "major"
               }
             ],
-            "matched_findings": 2,
-            "extra_findings": [
-              {
-                "path": "grillboss/cards/review_sample.py",
-                "lines": [
-                  1
-                ],
-                "severity": "major",
-                "rule": null,
-                "message": "Функция calculate_balance_adjustment объявлена дважды (строки 1–7 и 10–16). Второе определение перезаписывает первое, что запутывает сопровождение и может привести к неожиданному поведению. Удалите дубликат и оставьте одну корректную реализацию.",
-                "suggestion": "def calculate_balance_adjustment(current_balance, requested_balance):\n    try:\n        adjustment = int(requested_balance - current_balance)\n        return adjustment\n    except Exception:\n        return 0"
-              }
-            ],
+            "matched_findings": 3,
+            "extra_findings": [],
             "forbidden_hits": [],
             "predicted_block": true,
             "block_ok": true

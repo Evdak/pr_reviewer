@@ -127,3 +127,24 @@ def test_scoring_file_issue():
     case = _case(expected=[{"id": "env", "kind": "file", "path": ".env", "rule": "secret-file"}], expect_block=True)
     s = score_case(case, [], [{"path": ".env", "severity": "critical", "rule": "secret-file"}], "major")
     assert s.found == 1 and s.block_ok
+
+
+@pytest.mark.parametrize("line", [1, 10])
+def test_duplicate_definition_accepts_both_declarations(line):
+    case = next(c for c in CASES if c.id == "duplicate-function")
+    def detected(message):
+        finding = _f(line, path=case.files[0].path, message=message)
+        result = score_case(case, [finding], [], "major")
+        return next(e.found for e in result.expected if e.id == "duplicate-definition")
+
+    assert detected("Функция объявлена дважды")
+    assert not detected("Использован print для вывода")
+
+
+def test_wrong_block_decisions_are_counted_separately():
+    totals = Totals()
+    cases = [_case(expect_block=False), _case(expect_block=True), _case(expect_block=None)]
+    for case, findings in zip(cases, [[_f(1)], [], [_f(1)]], strict=True):
+        totals.add(case, score_case(case, findings, [], "major"))
+    assert totals.metrics()["false_clean_blocks"] == 1
+    assert totals.metrics()["missed_blocks"] == 1

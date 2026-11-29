@@ -14,12 +14,14 @@ _METRICS = [
     ("precision", "Точность", "%"),
     ("severity_accuracy", "Важность верная", "%"),
     ("block_accuracy", "Блокировка верная", "%"),
+    ("false_clean_blocks", "Ложных блокировок чистых PR", ""),
+    ("missed_blocks", "Пропущенных блокировок", ""),
     ("clean_quiet", "Чистые без шума", "%"),
     ("forbidden_hits", "Срабатываний на ловушки", ""),
     ("errors", "Ошибок", ""),
     ("invalid_response_runs", "Прогонов с невалидным JSON", ""),
 ]
-_LOWER_IS_BETTER = {"forbidden_hits", "errors", "invalid_response_runs"}
+_LOWER_IS_BETTER = {"false_clean_blocks", "missed_blocks", "forbidden_hits", "errors", "invalid_response_runs"}
 
 
 def _case_line(run: dict) -> tuple[str, int, int]:
