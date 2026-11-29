@@ -218,6 +218,7 @@ class Totals:
     forbidden_hits: int = 0
     clean_cases: int = 0
     clean_cases_quiet: int = 0  # чистые примеры, где не было ни одного лишнего замечания
+    invalid_response_runs: int = 0
     errors: int = 0
     runs: int = 0
 
@@ -260,4 +261,5 @@ class Totals:
             "clean_quiet": self._pct(self.clean_cases_quiet, self.clean_cases),
             "forbidden_hits": self.forbidden_hits,
             "errors": self.errors,
+            "invalid_response_runs": self.invalid_response_runs,
         }

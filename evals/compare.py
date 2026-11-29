@@ -17,8 +17,9 @@ _METRICS = [
     ("clean_quiet", "Чистые без шума", "%"),
     ("forbidden_hits", "Срабатываний на ловушки", ""),
     ("errors", "Ошибок", ""),
+    ("invalid_response_runs", "Прогонов с невалидным JSON", ""),
 ]
-_LOWER_IS_BETTER = {"forbidden_hits", "errors"}
+_LOWER_IS_BETTER = {"forbidden_hits", "errors", "invalid_response_runs"}
 
 
 def _case_line(run: dict) -> tuple[str, int, int]:
@@ -39,6 +40,10 @@ def _case_line(run: dict) -> tuple[str, int, int]:
 def main(a_path: str, b_path: str) -> None:
     a = json.loads(Path(a_path).read_text(encoding="utf-8"))
     b = json.loads(Path(b_path).read_text(encoding="utf-8"))
+    for report in (a, b):
+        report["metrics"].setdefault("invalid_response_runs", sum(
+            bool(run.get("failed_files")) for case in report["cases"].values() for run in case["runs"]
+        ))
     la, lb = f"{a['label']} ({a['model']})", f"{b['label']} ({b['model']})"
     print(f"A: {la}\nB: {lb}\n")
     print(f"{'метрика':<26} {'A':>8} {'B':>8} {'Δ':>8}")

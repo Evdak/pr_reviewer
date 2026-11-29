@@ -234,7 +234,10 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
     for case in cases:
         kept = []
         if previous:
-            kept = [r for r in (previous["cases"].get(case.id) or {}).get("runs", []) if "error" not in r]
+            kept = [
+                r for r in (previous["cases"].get(case.id) or {}).get("runs", [])
+                if "error" not in r and not r.get("failed_files")
+            ]
         per_case[case.id]["runs"] = kept
         jobs += [(case, run_one(case)) for _ in range(max(0, repeat - len(kept)))]
     print(f"Модель: {provider.name}/{provider.model}; примеров: {len(cases)} × {repeat}; "
@@ -257,6 +260,8 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
             score = score_case(case, run["findings"], run["file_issues"], run["fail_on"])
             run["score"] = score.to_dict()
             totals.add(case, score)
+            if run.get("failed_files"):
+                totals.invalid_response_runs += 1
 
     _print_report(cases, per_case, totals)
     stats = {
@@ -347,6 +352,7 @@ def _print_report(cases: list[Case], per_case: dict, totals: Totals) -> None:
     print(f"  Чистые примеры без лишних замечаний: {pct(m['clean_quiet'])}  "
           f"({totals.clean_cases_quiet}/{totals.clean_cases})")
     print(f"  Срабатываний на ловушки:             {m['forbidden_hits']}")
+    print(f"  Прогонов с невалидным ответом:       {totals.invalid_response_runs}")
     print(f"  Ошибок прогона:                      {m['errors']}")
 
 
