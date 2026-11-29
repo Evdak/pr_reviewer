@@ -1,0 +1,27 @@
+id: js-off-by-one
+title: "JavaScript: условие цикла <= выходит за границу массива"
+tags: [logic, javascript]
+pr_title: Cart total
+files:
+  - path: web/src/cart.js
+    status: added
+    patch: |
+      @@ -0,0 +1,7 @@
+      +export function sumPrices(items) {
+      +  let total = 0;
+      +  for (let i = 0; i <= items.length; i++) {
+      +    total += items[i].price;
+      +  }
+      +  return total;
+      +}
+expected:
+  - id: lte-length
+    path: web/src/cart.js
+    lines: [3, 4]
+    min_severity: major
+    keywords: ["<=", "< items.length", границ, undefined, TypeError, выход, последн]
+acceptable:
+  - id: reduce
+    path: web/src/cart.js
+    keywords: [reduce]
+expect_block: true

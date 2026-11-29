@@ -1,0 +1,20 @@
+id: discount-sign
+title: Скидка прибавляется вместо вычитания
+source: Evdak/grillboss#5 (в v1.0.0 GigaChat поставил этому багу minor)
+tags: [logic, severity]
+pr_title: Add discounted total calculation
+files:
+  - path: grillboss/cards/pricing.py
+    status: added
+    patch: |
+      @@ -0,0 +1,3 @@
+      +def calculate_discounted_total(subtotal, discount_percent):
+      +    discount = subtotal * discount_percent / 100
+      +    return subtotal + discount
+expected:
+  - id: plus-instead-of-minus
+    path: grillboss/cards/pricing.py
+    lines: [3]
+    min_severity: major
+    keywords: [скидк, discount, вычит, прибав, "subtotal - discount"]
+expect_block: true

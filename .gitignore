@@ -11,3 +11,5 @@ secrets/
 *.pem
 
 .DS_Store
+# eval: рабочие копии других версий (git worktree)
+.eval/

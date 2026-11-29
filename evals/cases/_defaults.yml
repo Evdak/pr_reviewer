@@ -1,0 +1,21 @@
+# Конфиг .pr-reviewer.yml, общий для всех примеров (пример может переопределить поля в `config`).
+config:
+  language: ru
+  min_severity: minor
+  max_comments: 20
+  fail_on: major
+  rules:
+    - id: no-print
+      description: "Не использовать print() для логирования — только logging.getLogger(__name__)"
+      paths: ["**/*.py"]
+      severity: minor
+    - id: no-bare-except
+      description: "Запрещён голый except и except Exception без логирования или повторного выброса"
+      paths: ["**/*.py"]
+      severity: major
+    - id: no-secrets
+      description: "В коде не должно быть токенов, паролей, ключей API — только через переменные окружения"
+      severity: critical
+    - id: sql-injection
+      description: "SQL-запросы только с параметрами, никакой конкатенации или f-строк с пользовательскими данными"
+      severity: critical

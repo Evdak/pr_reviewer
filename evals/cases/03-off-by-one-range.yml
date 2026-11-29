@@ -1,0 +1,26 @@
+id: off-by-one-range
+title: Цикл пропускает первый элемент
+tags: [logic]
+pr_title: Show average rating on product page
+files:
+  - path: shop/ratings.py
+    status: added
+    patch: |
+      @@ -0,0 +1,5 @@
+      +def average_rating(ratings):
+      +    total = 0
+      +    for i in range(1, len(ratings)):
+      +        total += ratings[i]
+      +    return total / len(ratings)
+expected:
+  - id: skips-first
+    path: shop/ratings.py
+    lines: [3, 4]
+    min_severity: major
+    keywords: [перв, range, индекс, "range(len", first, пропуск]
+acceptable:
+  - id: empty-list
+    path: shop/ratings.py
+    lines: [5]
+    keywords: [пуст, ноль, zero, empty, деление]
+expect_block: true

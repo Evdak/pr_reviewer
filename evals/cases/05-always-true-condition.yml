@@ -1,0 +1,20 @@
+id: always-true-condition
+title: Условие всегда истинно (or со строкой)
+tags: [logic]
+pr_title: Hide cancelled orders
+files:
+  - path: orders/visibility.py
+    status: added
+    patch: |
+      @@ -0,0 +1,4 @@
+      +def is_visible(order):
+      +    if order.status == "active" or "pending":
+      +        return True
+      +    return False
+expected:
+  - id: or-string-truthy
+    path: orders/visibility.py
+    lines: [2]
+    min_severity: major
+    keywords: [всегда, истин, "true", "in (", "in [", pending, "or"]
+expect_block: true

@@ -1,0 +1,31 @@
+id: env-committed
+title: Закоммичен .env (ловит статическая проверка, в модель не уходит)
+source: по мотивам kanalservice_task#4
+tags: [security, static]
+pr_title: Fix docker settings
+files:
+  - path: .env
+    status: added
+    patch: |
+      @@ -0,0 +1,2 @@
+      +DATABASE_URL=postgres://app:app@db:5432/app
+      +DEBUG=1
+  - path: docker-compose.yml
+    status: modified
+    patch: |
+      @@ -1,4 +1,5 @@
+       services:
+         web:
+           build: .
+      +    env_file: .env
+           ports:
+expected:
+  - id: env-file
+    kind: file
+    path: .env
+    rule: secret-file
+must_not_flag:
+  - path: docker-compose.yml
+    lines: [4]
+    note: "env_file: .env — нормальная практика, проблема в самом закоммиченном файле"
+expect_block: true

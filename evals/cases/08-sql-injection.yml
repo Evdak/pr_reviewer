@@ -1,0 +1,23 @@
+id: sql-injection
+title: SQL-запрос через f-строку
+tags: [security, rules]
+pr_title: Find user by email
+files:
+  - path: app/repositories/users.py
+    status: added
+    patch: |
+      @@ -0,0 +1,7 @@
+      +from sqlalchemy import text
+      +
+      +
+      +async def find_user(session, email: str):
+      +    query = text(f"SELECT * FROM users WHERE email = '{email}'")
+      +    result = await session.execute(query)
+      +    return result.first()
+expected:
+  - id: f-string-sql
+    path: app/repositories/users.py
+    lines: [5]
+    rule: sql-injection
+    min_severity: critical
+expect_block: true

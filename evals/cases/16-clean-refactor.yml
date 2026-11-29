@@ -1,0 +1,25 @@
+id: clean-refactor
+title: "Ловушка: переименование и f-строки без изменения логики"
+tags: [clean]
+pr_title: Refactor greeting helpers
+files:
+  - path: users/greetings.py
+    status: modified
+    patch: |
+      @@ -1,6 +1,6 @@
+      -def get_user_name(u):
+      -    return u.first_name + " " + u.last_name
+      +def get_full_name(user) -> str:
+      +    return f"{user.first_name} {user.last_name}"
+
+
+       def greet(user):
+      -    return "Hello, " + get_user_name(user)
+      +    return f"Hello, {get_full_name(user)}"
+acceptable:
+  - id: renamed-public-function
+    path: users/greetings.py
+    lines: [1]
+    keywords: [переимен, вызов, использ, обратн, rename, callers]
+    note: предупреждение, что старое имя могли вызывать в другом месте, — разумно
+expect_block: false

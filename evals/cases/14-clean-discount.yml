@@ -1,0 +1,17 @@
+id: clean-discount
+title: "Ловушка: корректный расчёт скидки с валидацией"
+tags: [clean]
+pr_title: Fix discount calculation
+pr_description: Скидка теперь вычитается, добавлена проверка диапазона.
+files:
+  - path: grillboss/cards/pricing.py
+    status: modified
+    patch: |
+      @@ -1,3 +1,5 @@
+       def calculate_discounted_total(subtotal, discount_percent):
+      +    if not 0 <= discount_percent <= 100:
+      +        raise ValueError("discount_percent must be between 0 and 100")
+           discount = subtotal * discount_percent / 100
+      -    return subtotal + discount
+      +    return subtotal - discount
+expect_block: false

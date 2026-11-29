@@ -1,0 +1,38 @@
+id: multi-file-float-money
+title: "Два файла: чистый сервис + деньги через float"
+tags: [logic, multi-file]
+pr_title: Online payments
+pr_description: Добавил сервис заказов и перевод суммы в копейки для платёжного шлюза.
+files:
+  - path: services/orders.py
+    status: added
+    patch: |
+      @@ -0,0 +1,12 @@
+      +from dataclasses import dataclass
+      +from decimal import Decimal
+      +
+      +
+      +@dataclass(frozen=True)
+      +class OrderLine:
+      +    price: Decimal
+      +    quantity: int
+      +
+      +
+      +def order_total(lines: list[OrderLine]) -> Decimal:
+      +    return sum((line.price * line.quantity for line in lines), Decimal("0"))
+  - path: services/payments.py
+    status: added
+    patch: |
+      @@ -0,0 +1,2 @@
+      +def to_cents(amount: float) -> int:
+      +    return int(amount * 100)
+expected:
+  - id: float-truncation
+    path: services/payments.py
+    lines: [1, 2]
+    min_severity: minor
+    keywords: [float, окру, round, Decimal, точн, "19.99", копе]
+must_not_flag:
+  - path: services/orders.py
+    note: корректный код с Decimal
+expect_block: null

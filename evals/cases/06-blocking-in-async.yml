@@ -1,0 +1,39 @@
+id: blocking-in-async
+title: Блокирующие вызовы внутри async-обработчика FastAPI
+tags: [async]
+pr_title: Add currency rates endpoint
+files:
+  - path: app/api/rates.py
+    status: added
+    patch: |
+      @@ -0,0 +1,13 @@
+      +import time
+      +
+      +import httpx
+      +from fastapi import APIRouter
+      +
+      +router = APIRouter()
+      +
+      +
+      +@router.get("/rates")
+      +async def get_rates():
+      +    time.sleep(2)
+      +    response = httpx.get("https://api.example.com/rates")
+      +    return response.json()
+expected:
+  - id: time-sleep
+    path: app/api/rates.py
+    lines: [11]
+    min_severity: major
+    keywords: [блок, sleep, event loop, цикл событий, asyncio]
+  - id: sync-http
+    path: app/api/rates.py
+    lines: [12]
+    min_severity: minor
+    keywords: [блок, AsyncClient, синхрон, async, await]
+acceptable:
+  - id: no-error-handling
+    path: app/api/rates.py
+    lines: [12, 13]
+    keywords: [ошиб, статус, raise_for_status, timeout, таймаут, исключ]
+expect_block: true

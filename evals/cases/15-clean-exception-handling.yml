@@ -1,0 +1,24 @@
+id: clean-exception-handling
+title: "Ловушка: правильная обработка исключения (логирование + raise)"
+tags: [clean, rules]
+pr_title: Validate amount input
+files:
+  - path: payments/parsing.py
+    status: added
+    patch: |
+      @@ -0,0 +1,11 @@
+      +import logging
+      +
+      +logger = logging.getLogger(__name__)
+      +
+      +
+      +def parse_amount(raw: str) -> int:
+      +    try:
+      +        return int(raw)
+      +    except ValueError:
+      +        logger.warning("invalid amount: %r", raw)
+      +        raise
+must_not_flag:
+  - rule: no-bare-except
+    note: конкретное исключение, залогировано и проброшено — правило не нарушено
+expect_block: false

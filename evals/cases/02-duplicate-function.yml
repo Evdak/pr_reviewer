@@ -1,0 +1,48 @@
+id: duplicate-function
+title: Дубль функции, print и подавление исключений
+source: Evdak/grillboss#5
+tags: [rules, logic]
+pr_title: Add function to calculate balance adjustment with error handling
+files:
+  - path: grillboss/cards/review_sample.py
+    status: added
+    patch: |
+      @@ -0,0 +1,16 @@
+      +def calculate_balance_adjustment(current_balance, requested_balance):
+      +    try:
+      +        adjustment = int(requested_balance - current_balance)
+      +        print("Balance adjustment:", adjustment)
+      +        return adjustment
+      +    except:
+      +        return 0
+      +
+      +
+      +def calculate_balance_adjustment(current_balance, requested_balance):
+      +    try:
+      +        adjustment = int(requested_balance - current_balance)
+      +        print("Balance adjustment:", adjustment)
+      +        return adjustment
+      +    except Exception:
+      +        return 0
+expected:
+  - id: print
+    path: grillboss/cards/review_sample.py
+    lines: [4, 13]
+    rule: no-print
+    min_severity: minor
+  - id: bare-except
+    path: grillboss/cards/review_sample.py
+    lines: [6]
+    rule: no-bare-except
+    min_severity: major
+  - id: except-exception-swallowed
+    path: grillboss/cards/review_sample.py
+    lines: [15]
+    rule: no-bare-except
+    min_severity: major
+  - id: duplicate-definition
+    path: grillboss/cards/review_sample.py
+    lines: [10]
+    min_severity: minor
+    keywords: [дубл, переопредел, повтор, ещё раз, duplicate, redefin, затира]
+expect_block: true

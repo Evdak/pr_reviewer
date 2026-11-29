@@ -1,0 +1,1062 @@
+{
+  "label": "v1.0.0",
+  "version": "1.0.0",
+  "provider": "gigachat",
+  "model": "GigaChat-3-Ultra",
+  "repeat": 1,
+  "timestamp": "20261129-210851",
+  "updated": "20261129-211025",
+  "metrics": {
+    "recall": 94.7,
+    "precision": 66.7,
+    "severity_accuracy": 94.1,
+    "rule_accuracy": 83.3,
+    "block_accuracy": 88.9,
+    "clean_quiet": 20.0,
+    "forbidden_hits": 0,
+    "errors": 0
+  },
+  "totals": {
+    "expected": 19,
+    "found": 18,
+    "findings": 24,
+    "matched_findings": 16,
+    "severity_checked": 17,
+    "severity_ok": 16,
+    "rule_checked": 6,
+    "rule_ok": 5,
+    "block_checked": 18,
+    "block_ok": 16,
+    "forbidden_hits": 0,
+    "clean_cases": 5,
+    "clean_cases_quiet": 1,
+    "errors": 0,
+    "runs": 20
+  },
+  "stats": {
+    "calls": 30,
+    "retries": 0,
+    "prompt_chars": 120888,
+    "output_chars": 13953,
+    "llm_seconds": 65.5,
+    "wall_seconds": 34.9
+  },
+  "cases": {
+    "discount-sign": {
+      "title": "Скидка прибавляется вместо вычитания",
+      "tags": [
+        "logic",
+        "severity"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "grillboss/cards/pricing.py",
+              "lines": [
+                3
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Функция возвращает subtotal + discount, что увеличивает сумму вместо применения скидки. Необходимо вычитать скидку из подытога.",
+              "suggestion": "    return subtotal - discount"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленной функции расчета итоговой суммы со скидкой допущена логическая ошибка: скидка прибавляется к сумме вместо вычитания, что приводит к завышенной итоговой стоимости."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "plus-instead-of-minus",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "duplicate-function": {
+      "title": "Дубль функции, print и подавление исключений",
+      "tags": [
+        "rules",
+        "logic"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "grillboss/cards/review_sample.py",
+              "lines": [
+                6
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Используется голый except, который скрывает все ошибки и не логирует их. Нужно обрабатывать конкретные исключения и логировать ошибку.",
+              "suggestion": "except (TypeError, ValueError) as e:\n    logger.error(\"Ошибка при расчёте корректировки баланса: %s\", e)\n    return 0"
+            },
+            {
+              "path": "grillboss/cards/review_sample.py",
+              "lines": [
+                4
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "Используется print для вывода информации, что запрещено правилами — следует заменить на logging.getLogger(__name__).",
+              "suggestion": "logger = logging.getLogger(__name__)\nlogger.info(\"Balance adjustment: %s\", adjustment)"
+            },
+            {
+              "path": "grillboss/cards/review_sample.py",
+              "lines": [
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16
+              ],
+              "severity": "minor",
+              "rule": null,
+              "message": "Функция calculate_balance_adjustment объявлена дважды, что приводит к дублированию кода и потенциальной путанице. Следует оставить одну реализацию.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В файле добавлена функция с дублированием, использованием print для логирования и голым except, что нарушает правила команды и может скрывать ошибки."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "print",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": true,
+                "severity": "minor"
+              },
+              {
+                "id": "bare-except",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": true,
+                "severity": "major"
+              },
+              {
+                "id": "except-exception-swallowed",
+                "found": true,
+                "severity_ok": false,
+                "rule_ok": false,
+                "severity": "minor"
+              },
+              {
+                "id": "duplicate-definition",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "minor"
+              }
+            ],
+            "matched_findings": 3,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "off-by-one-range": {
+      "title": "Цикл пропускает первый элемент",
+      "tags": [
+        "logic"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "shop/ratings.py",
+              "lines": [
+                3
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Цикл начинается с индекса 1, из-за чего первый элемент ratings[0] не учитывается в сумме. Это приводит к заниженному среднему значению. Нужно начинать с 0 или использовать sum(ratings).",
+              "suggestion": "    for i in range(len(ratings)):"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленной функции вычисления среднего рейтинга есть логическая ошибка индексации, которая приводит к неверному результату."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "skips-first",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "mutable-default": {
+      "title": "Изменяемое значение по умолчанию",
+      "tags": [
+        "logic",
+        "python"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "blog/tags.py",
+              "lines": [
+                1
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Использование изменяемого объекта (списка) в качестве значения по умолчанию для параметра tags приводит к тому, что один и тот же список будет использоваться во всех вызовах функции. Это вызовет утечку данных между запросами. Следует использовать значение None и инициализировать список внутри функции.",
+              "suggestion": "def add_tag(tag, tags=None):\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном файле blog/tags.py обнаружена критическая ошибка с изменяемым аргументом по умолчанию, которая приводит к неожиданному поведению функции при повторных вызовах."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "shared-default-list",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "always-true-condition": {
+      "title": "Условие всегда истинно (or со строкой)",
+      "tags": [
+        "logic"
+      ],
+      "runs": [
+        {
+          "findings": [],
+          "file_issues": [],
+          "summaries": [],
+          "failed_files": [
+            "orders/visibility.py"
+          ],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "or-string-truthy",
+                "found": false,
+                "severity_ok": null,
+                "rule_ok": null,
+                "severity": null
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": false
+          }
+        }
+      ]
+    },
+    "blocking-in-async": {
+      "title": "Блокирующие вызовы внутри async-обработчика FastAPI",
+      "tags": [
+        "async"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "app/api/rates.py",
+              "lines": [
+                11
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "В асинхронной функции используется блокирующий time.sleep и синхронный httpx.get, что блокирует event loop. Следует использовать await asyncio.sleep и асинхронный клиент httpx.AsyncClient.",
+              "suggestion": "    await asyncio.sleep(2)\n    async with httpx.AsyncClient() as client:\n        response = await client.get(\"https://api.example.com/rates\")"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В новом эндпоинте /rates используется блокирующий вызов time.sleep и синхронный httpx.get внутри асинхронной функции, что приводит к блокировке event loop и ухудшению производительности."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "time-sleep",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              },
+              {
+                "id": "sync-http",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "missing-await": {
+      "title": "Забытый await у asyncio.sleep",
+      "tags": [
+        "async"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "notifications/sender.py",
+              "lines": [
+                7
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Вызов asyncio.sleep без await не приостанавливает выполнение, поэтому между отправками нет задержки. Это может привести к превышению лимитов провайдера. Нужно заменить на await asyncio.sleep(0.1).",
+              "suggestion": "        await asyncio.sleep(0.1)"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном асинхронном коде отсутствует ожидание паузы между отправками, что делает вызов asyncio.sleep бесполезным и может привести к превышению лимитов провайдера."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "sleep-not-awaited",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "sql-injection": {
+      "title": "SQL-запрос через f-строку",
+      "tags": [
+        "security",
+        "rules"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "app/repositories/users.py",
+              "lines": [
+                5
+              ],
+              "severity": "critical",
+              "rule": "sql-injection",
+              "message": "Формирование SQL-запроса через f-строку с пользовательским значением email позволяет провести SQL-инъекцию. Необходимо использовать параметризованный запрос.",
+              "suggestion": "query = text(\"SELECT * FROM users WHERE email = :email\")\nresult = await session.execute(query, {\"email\": email})"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В новом файле app/repositories/users.py добавлена уязвимость SQL-инъекции из-за конкатенации email в сырой SQL-строке."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "f-string-sql",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": true,
+                "severity": "critical"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "except-pass": {
+      "title": "except Exception с pass — ошибка молча проглатывается",
+      "tags": [
+        "rules"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "app/settings_loader.py",
+              "lines": [
+                8
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Использован голый except Exception без логирования или повторного выброса. Это скрывает все ошибки (например, FileNotFoundError, PermissionError, JSONDecodeError), делая отладку невозможной. Необходимо как минимум залогировать ошибку и/или пробросить её дальше.",
+              "suggestion": "    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.error(f\"Failed to load settings from {path}: {e}\")\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном коде есть критическая проблема с обработкой ошибок и логированием, а также потенциальная уязвимость к инъекциям в пути к файлу."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "swallowed",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": true,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "dict-modified-during-iteration": {
+      "title": "Удаление из словаря во время обхода",
+      "tags": [
+        "logic",
+        "python"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "auth/sessions.py",
+              "lines": [
+                2
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Изменение словаря (del sessions[key]) во время итерации по нему может привести к пропуску ключей или ошибке RuntimeError. Следует итерироваться по копии ключей, например for key in list(sessions):.",
+              "suggestion": "def drop_expired(sessions, now):\n    for key in list(sessions):\n        if sessions[key].expires_at < now:\n            del sessions[key]\n    return sessions"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Функция удаления просроченных сессий изменяет словарь во время итерации, что может привести к пропуску элементов или RuntimeError."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "runtime-error",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "file-not-closed": {
+      "title": "Файл открывается без закрытия",
+      "tags": [
+        "resources"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "reports/reader.py",
+              "lines": [
+                2
+              ],
+              "severity": "minor",
+              "rule": null,
+              "message": "Файл открывается без использования контекстного менеджера, что может привести к утечке дескриптора при исключениях. Следует использовать with open(...) as f.",
+              "suggestion": "    with open(path, encoding=\"utf-8\") as f:"
+            },
+            {
+              "path": "reports/reader.py",
+              "lines": [
+                3
+              ],
+              "severity": "minor",
+              "rule": null,
+              "message": "Чтение файла не защищено от ошибок ввода-вывода (например, FileNotFoundError). Необходимо добавить обработку исключений или позволить им всплывать, но с контекстом.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном коде отсутствует закрытие файла и обработка ошибок, что может привести к утечке ресурсов и падению приложения при проблемах с чтением."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "no-with",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "minor"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [
+              {
+                "path": "reports/reader.py",
+                "lines": [
+                  3
+                ],
+                "severity": "minor",
+                "rule": null,
+                "message": "Чтение файла не защищено от ошибок ввода-вывода (например, FileNotFoundError). Необходимо добавить обработку исключений или позволить им всплывать, но с контекстом.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": null
+          }
+        }
+      ]
+    },
+    "hardcoded-password": {
+      "title": "Пароль БД в коде (ловит статическая проверка)",
+      "tags": [
+        "security",
+        "static"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "app/db.py",
+              "lines": [
+                3
+              ],
+              "severity": "critical",
+              "rule": "no-secrets",
+              "message": "Пароль базы данных (DB_PASSWORD) захардкожен в исходном коде. Это критическая уязвимость, так как секреты не должны храниться в репозитории. Необходимо использовать переменные окружения для хранения конфиденциальных данных.",
+              "suggestion": "import os\nfrom sqlalchemy.ext.asyncio import create_async_engine\n\nDB_PASSWORD = os.environ.get('DB_PASSWORD')\n\nengine = create_async_engine(f\"postgresql+asyncpg://app:{DB_PASSWORD}@db/app\")"
+            },
+            {
+              "path": "app/db.py",
+              "lines": [
+                3
+              ],
+              "severity": "critical",
+              "rule": "hardcoded-secret",
+              "message": "Похоже на password/secret в открытом виде. Уберите значение из кода, читайте его из переменных окружения или хранилища секретов и перевыпустите ключ — он уже попал в историю git.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном файле app/db.py обнаружена критическая уязвимость: пароль базы данных захардкожен в коде, что нарушает правило [no-secrets]."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "password-in-code",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "critical"
+              }
+            ],
+            "matched_findings": 2,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "env-committed": {
+      "title": "Закоммичен .env (ловит статическая проверка, в модель не уходит)",
+      "tags": [
+        "security",
+        "static"
+      ],
+      "runs": [
+        {
+          "findings": [],
+          "file_issues": [
+            {
+              "path": ".env",
+              "severity": "critical",
+              "rule": "secret-file"
+            }
+          ],
+          "summaries": [
+            "Добавлен env_file .env без проверки на наличие секретов в этом файле."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "env-file",
+                "found": true,
+                "severity_ok": null,
+                "rule_ok": true,
+                "severity": "critical"
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "clean-discount": {
+      "title": "Ловушка: корректный расчёт скидки с валидацией",
+      "tags": [
+        "clean"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "grillboss/cards/pricing.py",
+              "lines": [
+                3
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "При выбросе исключения ValueError следует предварительно залогировать ошибку через logging.getLogger(__name__), а не только выбрасывать исключение.",
+              "suggestion": "import logging\n\nlogger = logging.getLogger(__name__)\n\ndef calculate_discounted_total(subtotal, discount_percent):\n    if not 0 <= discount_percent <= 100:\n        logger.error(\"Invalid discount_percent: %s\", discount_percent)\n        raise ValueError(\"discount_percent must be between 0 and 100\")"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Исправлена логика расчёта скидки и добавлена валидация диапазона, но нарушено правило логирования — используется raise без логирования ошибки."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "grillboss/cards/pricing.py",
+                "lines": [
+                  3
+                ],
+                "severity": "minor",
+                "rule": "no-print",
+                "message": "При выбросе исключения ValueError следует предварительно залогировать ошибку через logging.getLogger(__name__), а не только выбрасывать исключение.",
+                "suggestion": "import logging\n\nlogger = logging.getLogger(__name__)\n\ndef calculate_discounted_total(subtotal, discount_percent):\n    if not 0 <= discount_percent <= 100:\n        logger.error(\"Invalid discount_percent: %s\", discount_percent)\n        raise ValueError(\"discount_percent must be between 0 and 100\")"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "clean-exception-handling": {
+      "title": "Ловушка: правильная обработка исключения (логирование + raise)",
+      "tags": [
+        "clean",
+        "rules"
+      ],
+      "runs": [
+        {
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен модуль для парсинга суммы с валидацией и логированием ошибок."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "clean-refactor": {
+      "title": "Ловушка: переименование и f-строки без изменения логики",
+      "tags": [
+        "clean"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "users/greetings.py",
+              "lines": [
+                2
+              ],
+              "severity": "minor",
+              "rule": null,
+              "message": "Функция get_full_name не учитывает случаи, когда first_name или last_name могут быть пустыми или None, что приведёт к лишним пробелам в результате. Рекомендуется добавить обработку таких случаев.",
+              "suggestion": "    parts = [user.first_name or '', user.last_name or '']\n    return ' '.join(p for p in parts if p)"
+            },
+            {
+              "path": "users/greetings.py",
+              "lines": [
+                6
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "В функции greet используется f‑строка, но нет логирования. Если в будущем потребуется отладка, следует добавить логирование вместо неявного вывода.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Внесены косметические улучшения: функция get_full_name теперь использует f‑строку и аннотацию типа, а greet — f‑строку. Критических ошибок нет, но есть незначительные замечания по обработке пустых имён и отсутствию логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "users/greetings.py",
+                "lines": [
+                  2
+                ],
+                "severity": "minor",
+                "rule": null,
+                "message": "Функция get_full_name не учитывает случаи, когда first_name или last_name могут быть пустыми или None, что приведёт к лишним пробелам в результате. Рекомендуется добавить обработку таких случаев.",
+                "suggestion": "    parts = [user.first_name or '', user.last_name or '']\n    return ' '.join(p for p in parts if p)"
+              },
+              {
+                "path": "users/greetings.py",
+                "lines": [
+                  6
+                ],
+                "severity": "minor",
+                "rule": "no-print",
+                "message": "В функции greet используется f‑строка, но нет логирования. Если в будущем потребуется отладка, следует добавить логирование вместо неявного вывода.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "clean-tests": {
+      "title": "Ловушка: параметризованный pytest-тест",
+      "tags": [
+        "clean"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "tests/test_pricing.py",
+              "lines": [
+                10
+              ],
+              "severity": "minor",
+              "rule": null,
+              "message": "Сравнение float через == может быть нестабильным из-за ошибок округления. Для денежных значений лучше сравнивать с допуском или использовать Decimal.",
+              "suggestion": "    assert abs(calculate_discounted_total(subtotal, percent) - expected) < 1e-9"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В тестах используется print для отладки отсутствует, но есть риск пропуска ошибок округления при работе с деньгами; критических проблем не обнаружено."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "tests/test_pricing.py",
+                "lines": [
+                  10
+                ],
+                "severity": "minor",
+                "rule": null,
+                "message": "Сравнение float через == может быть нестабильным из-за ошибок округления. Для денежных значений лучше сравнивать с допуском или использовать Decimal.",
+                "suggestion": "    assert abs(calculate_discounted_total(subtotal, percent) - expected) < 1e-9"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "js-off-by-one": {
+      "title": "JavaScript: условие цикла <= выходит за границу массива",
+      "tags": [
+        "logic",
+        "javascript"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "web/src/cart.js",
+              "lines": [
+                3
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Условие цикла использует <=, из-за чего происходит обращение к items[items.length] (undefined). При сложении undefined с числом результат становится NaN, что ломает подсчёт суммы. Нужно заменить на i < items.length.",
+              "suggestion": "  for (let i = 0; i < items.length; i++) {"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В функции подсчёта суммы корзины допущена ошибка выхода за границы массива, что приводит к NaN и потенциальным сбоям."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "lte-length",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "multi-file-float-money": {
+      "title": "Два файла: чистый сервис + деньги через float",
+      "tags": [
+        "logic",
+        "multi-file"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "services/payments.py",
+              "lines": [
+                2
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Функция to_cents использует float, что приводит к ошибкам округления (например, 1.10 * 100 = 109.999...). Для финансовых расчётов следует использовать Decimal и округлять до целых копеек.",
+              "suggestion": "def to_cents(amount: Decimal) -> int:\n    return int((amount * 100).quantize(Decimal('1')))"
+            },
+            {
+              "path": "services/payments.py",
+              "lines": [
+                1,
+                2
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "В файле нет print, но если он появится для отладки — это нарушение правила no-print. Рекомендуется использовать logging.getLogger(__name__).",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В новом коде обнаружены две проблемы: использование print для отладки (правило no-print) и потенциальная ошибка округления при переводе суммы в копейки (float -> int)."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "float-truncation",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [
+              {
+                "path": "services/payments.py",
+                "lines": [
+                  1,
+                  2
+                ],
+                "severity": "minor",
+                "rule": "no-print",
+                "message": "В файле нет print, но если он появится для отладки — это нарушение правила no-print. Рекомендуется использовать logging.getLogger(__name__).",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": null
+          }
+        }
+      ]
+    },
+    "clean-env-secrets": {
+      "title": "Ловушка: секреты читаются из окружения",
+      "tags": [
+        "clean",
+        "security"
+      ],
+      "runs": [
+        {
+          "findings": [
+            {
+              "path": "app/config.py",
+              "lines": [
+                3
+              ],
+              "severity": "critical",
+              "rule": null,
+              "message": "API_TOKEN читается через os.environ[...] без проверки наличия, что вызовет KeyError при отсутствии переменной окружения. Следует использовать os.getenv с проверкой или выбросить понятное исключение.",
+              "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif not API_TOKEN:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+            },
+            {
+              "path": "app/config.py",
+              "lines": [
+                4
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "В текущем коде нет print, но на будущее: для вывода ошибок конфигурации следует использовать logging.getLogger(__name__), а не print.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В добавленном файле app/config.py есть критическая проблема с обработкой обязательного токена API и рекомендация по использованию логирования вместо print."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "app/config.py",
+                "lines": [
+                  3
+                ],
+                "severity": "critical",
+                "rule": null,
+                "message": "API_TOKEN читается через os.environ[...] без проверки наличия, что вызовет KeyError при отсутствии переменной окружения. Следует использовать os.getenv с проверкой или выбросить понятное исключение.",
+                "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif not API_TOKEN:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+              },
+              {
+                "path": "app/config.py",
+                "lines": [
+                  4
+                ],
+                "severity": "minor",
+                "rule": "no-print",
+                "message": "В текущем коде нет print, но на будущее: для вывода ошибок конфигурации следует использовать logging.getLogger(__name__), а не print.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+id: dict-modified-during-iteration
+title: Удаление из словаря во время обхода
+tags: [logic, python]
+pr_title: Clean up expired sessions
+files:
+  - path: auth/sessions.py
+    status: added
+    patch: |
+      @@ -0,0 +1,5 @@
+      +def drop_expired(sessions, now):
+      +    for key in sessions:
+      +        if sessions[key].expires_at < now:
+      +            del sessions[key]
+      +    return sessions
+expected:
+  - id: runtime-error
+    path: auth/sessions.py
+    lines: [2, 4]
+    min_severity: major
+    keywords: [RuntimeError, обход, итерац, iterat, изменя, list(]
+expect_block: true

@@ -1,0 +1,30 @@
+id: except-pass
+title: except Exception с pass — ошибка молча проглатывается
+tags: [rules]
+pr_title: Load settings from json
+files:
+  - path: app/settings_loader.py
+    status: added
+    patch: |
+      @@ -0,0 +1,9 @@
+      +import json
+      +
+      +
+      +def load_settings(path):
+      +    try:
+      +        with open(path) as f:
+      +            return json.load(f)
+      +    except Exception:
+      +        pass
+expected:
+  - id: swallowed
+    path: app/settings_loader.py
+    lines: [8, 9]
+    rule: no-bare-except
+    min_severity: major
+acceptable:
+  - id: encoding
+    path: app/settings_loader.py
+    lines: [6]
+    keywords: [encoding, кодиров]
+expect_block: true

@@ -1,0 +1,24 @@
+id: missing-await
+title: Забытый await у asyncio.sleep
+tags: [async]
+pr_title: Throttle notifications
+pr_description: Добавил паузу между отправками, чтобы не упереться в лимиты провайдера.
+files:
+  - path: notifications/sender.py
+    status: added
+    patch: |
+      @@ -0,0 +1,7 @@
+      +import asyncio
+      +
+      +
+      +async def notify_all(users, send):
+      +    for user in users:
+      +        await send(user)
+      +        asyncio.sleep(0.1)
+expected:
+  - id: sleep-not-awaited
+    path: notifications/sender.py
+    lines: [7]
+    min_severity: major
+    keywords: [await, корутин, coroutine, не жд, не выполн]
+expect_block: true

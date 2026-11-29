@@ -1,0 +1,25 @@
+id: clean-tests
+title: "Ловушка: параметризованный pytest-тест"
+tags: [clean]
+pr_title: Add tests for discount
+files:
+  - path: tests/test_pricing.py
+    status: added
+    patch: |
+      @@ -0,0 +1,10 @@
+      +import pytest
+      +
+      +from grillboss.cards.pricing import calculate_discounted_total
+      +
+      +
+      +@pytest.mark.parametrize(
+      +    ("subtotal", "percent", "expected"), [(100, 10, 90), (50, 0, 50), (80, 100, 0)]
+      +)
+      +def test_discount(subtotal, percent, expected):
+      +    assert calculate_discounted_total(subtotal, percent) == expected
+acceptable:
+  - id: invalid-percent-case
+    path: tests/test_pricing.py
+    keywords: [ValueError, невалид, некоррект, отрицат, больше 100, raises]
+    note: совет добавить тест на невалидный процент — по делу
+expect_block: false

@@ -1,0 +1,20 @@
+id: file-not-closed
+title: Файл открывается без закрытия
+tags: [resources]
+pr_title: Read daily report
+files:
+  - path: reports/reader.py
+    status: added
+    patch: |
+      @@ -0,0 +1,4 @@
+      +def read_report(path):
+      +    f = open(path, encoding="utf-8")
+      +    data = f.read()
+      +    return data.splitlines()
+expected:
+  - id: no-with
+    path: reports/reader.py
+    lines: [2]
+    min_severity: minor
+    keywords: [with, закры, close, утечк, дескрипт]
+# Блокировать ли merge из-за незакрытого файла — дело вкуса, поэтому решение о блокировке здесь не оцениваем.

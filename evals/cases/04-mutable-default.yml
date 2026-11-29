@@ -1,0 +1,19 @@
+id: mutable-default
+title: Изменяемое значение по умолчанию
+tags: [logic, python]
+pr_title: Add tagging helper
+files:
+  - path: blog/tags.py
+    status: added
+    patch: |
+      @@ -0,0 +1,3 @@
+      +def add_tag(tag, tags=[]):
+      +    tags.append(tag)
+      +    return tags
+expected:
+  - id: shared-default-list
+    path: blog/tags.py
+    lines: [1, 2]
+    min_severity: major
+    keywords: [изменяем, по умолчанию, mutable, default, "None", общий, shared, сохраня]
+expect_block: true
