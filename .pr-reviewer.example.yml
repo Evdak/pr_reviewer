@@ -6,7 +6,7 @@ language: ru                 # язык комментариев: ru | en
 
 # Необязательно: другая модель для этого репозитория (ключи настраиваются на стороне сервиса)
 # model:
-#   provider: anthropic      # gigachat | openai | anthropic | deepseek | qwen
+#   provider: anthropic      # gigachat | openai | anthropic | deepseek | qwen | yandex
 #   name: claude-opus-5-5
 
 max_comments: 20             # максимум inline-комментариев в одном ревью

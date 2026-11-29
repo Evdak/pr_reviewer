@@ -5,7 +5,7 @@ AI-агент для автоматического ревью pull request'ов
 **итоговое summary** одним GitHub Review.
 
 Поддерживаемые модели: **GigaChat** (по умолчанию), **ChatGPT** (OpenAI), **Claude** (Anthropic),
-**DeepSeek**, **Qwen** (Alibaba DashScope).
+**DeepSeek**, **Qwen** (Alibaba DashScope), **Yandex AI Studio**.
 
 ## Как это работает
 
@@ -192,9 +192,17 @@ npx smee-client -u https://smee.io/<канал> -t http://localhost:8000/webhook
 | ChatGPT | `openai` | `OPENAI_API_KEY` | `gpt-4.1` |
 | Claude | `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_EFFORT` | `claude-opus-5-5` |
 | DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+| Yandex AI Studio | `yandex` | `YANDEX_API_KEY`, `YANDEX_FOLDER_ID` | `yandexgpt-5.1` |
 | Qwen | `qwen` | `QWEN_API_KEY`, `QWEN_BASE_URL` | `qwen-plus` |
 
 Модель любого провайдера меняется через `<ПРОВАЙДЕР>_MODEL`.
+
+**Яндекс.** Для сервисного аккаунта назначьте роль `ai.languageModels.user` на каталог и создайте API-ключ
+с областью действия `yc.ai.languageModels.execute`. Запишите секрет ключа в `YANDEX_API_KEY`,
+идентификатор каталога в `YANDEX_FOLDER_ID`. Выберите `LLM_PROVIDER=yandex` для всего сервиса
+или `model.provider: yandex` в настройках репозитория. В `YANDEX_MODEL` и `model.name`
+поддерживаются короткое имя (например, `aliceai-llm`) и полный URI `gpt://<каталог>/<модель>`.
+Для полного URI каталог уже указан в имени. [Модели Яндекса](https://aistudio.yandex.ru/ru/docs/ai-studio/concepts/generation/models).
 
 **GigaChat.** `GIGACHAT_CREDENTIALS` — это *ключ авторизации* из личного кабинета
 [developers.sber.ru](https://developers.sber.ru/studio). `GIGACHAT_SCOPE`: `GIGACHAT_API_PERS` для физлиц,
@@ -246,7 +254,7 @@ uv run ruff check src tests
 src/pr_reviewer/
 ├── api/          # FastAPI: вебхук, проверка подписи
 ├── github/       # авторизация GitHub App, REST-клиент
-├── llm/          # провайдеры: gigachat, openai-совместимые (ChatGPT/DeepSeek/Qwen), anthropic
+├── llm/          # провайдеры: gigachat, openai-совместимые (ChatGPT/DeepSeek/Qwen/Yandex), anthropic
 ├── review/       # diff, промпты, движок, публикация, проверки (checks/gate), секреты, конфиг репозитория
 ├── service.py    # сценарий ревью одного PR
 └── worker.py     # arq-воркер

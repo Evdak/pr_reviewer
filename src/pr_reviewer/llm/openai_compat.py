@@ -1,4 +1,4 @@
-"""Провайдер для OpenAI-совместимых API: ChatGPT (OpenAI), DeepSeek, Qwen (DashScope)."""
+"""Провайдер для OpenAI-совместимых API: ChatGPT (OpenAI), DeepSeek, Qwen (DashScope), Yandex AI Studio."""
 
 from __future__ import annotations
 

@@ -13,6 +13,9 @@ uv run python evals/run_eval.py --dry-run
 # текущая версия кода
 uv run python evals/run_eval.py --label dev
 
+# прогон с Yandex AI Studio (ключ и каталог из .env)
+uv run python evals/run_eval.py --provider yandex --model yandexgpt-5.1 --label yandex-pro
+
 # зафиксированная версия — через git worktree
 git worktree add .eval/v1.0.0 v1.0.0
 uv run python evals/run_eval.py --src .eval/v1.0.0/src --label v1.0.0

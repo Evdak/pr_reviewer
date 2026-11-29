@@ -5,7 +5,7 @@ from __future__ import annotations
 from pr_reviewer.config import Settings
 from pr_reviewer.llm.base import LLMError, LLMProvider
 
-PROVIDERS = ("gigachat", "openai", "anthropic", "deepseek", "qwen")
+PROVIDERS = ("gigachat", "openai", "anthropic", "deepseek", "qwen", "yandex")
 _ALIASES = {"chatgpt": "openai", "gpt": "openai", "claude": "anthropic", "giga": "gigachat"}
 
 
@@ -66,6 +66,20 @@ def create_provider(settings: Settings, provider: str | None = None, model: str 
             model=model or settings.openai_model,
             base_url=settings.openai_base_url,
             temperature=settings.openai_temperature,
+            **common,
+        )
+    if name == "yandex":
+        key = _require(settings.yandex_api_key, "YANDEX_API_KEY")
+        uri = model or settings.yandex_model
+        if not uri.startswith("gpt://"):
+            if not settings.yandex_folder_id:
+                raise LLMError("для короткого имени модели задайте YANDEX_FOLDER_ID")
+            uri = f"gpt://{settings.yandex_folder_id}/{uri}"
+        return OpenAICompatProvider(
+            name=name,
+            api_key=key,
+            model=uri,
+            base_url="https://ai.api.cloud.yandex.net/v1",
             **common,
         )
     if name == "deepseek":

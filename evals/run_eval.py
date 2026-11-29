@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import sys
 import time
 from datetime import UTC, datetime
@@ -281,7 +282,9 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
 
     RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    out_path = out_path or RESULTS_DIR / f"{label}__{provider.model}__{stamp}.json"
+    # URI моделей могут содержать разделители пути. Внутри отчёта сохраняем исходный URI.
+    model_filename = re.sub(r"[^\w.@-]+", "_", provider.model)
+    out_path = out_path or RESULTS_DIR / f"{label}__{model_filename}__{stamp}.json"
     out_path.write_text(
         json.dumps(
             {

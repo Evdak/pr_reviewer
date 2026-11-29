@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import json
+from functools import partial
+
+import httpx
+import openai
 import pytest
+from pydantic import SecretStr
 
 from pr_reviewer.api.security import compute_signature, verify_signature
-from pr_reviewer.llm.base import LLMError, extract_json
+from pr_reviewer.llm.base import ChatMessage, LLMError, extract_json
 from pr_reviewer.llm.registry import create_provider, normalize_provider
 from pr_reviewer.review.diff import annotate_patch, chunk_files, prepare_files, restrict_to
 from pr_reviewer.review.paths import path_matches
@@ -129,10 +135,38 @@ def test_provider_registry(settings):
     with pytest.raises(LLMError, match="GIGACHAT_CREDENTIALS"):
         create_provider(settings)  # по умолчанию gigachat, ключ не задан
 
-    from pydantic import SecretStr
-
     s = settings.model_copy(update={"deepseek_api_key": SecretStr("k"), "qwen_api_key": SecretStr("k")})
     p = create_provider(s, "deepseek")
     assert (p.name, p.model) == ("deepseek", "deepseek-chat")
     p = create_provider(s, "qwen", "qwen-max")
     assert (p.name, p.model) == ("qwen", "qwen-max")
+
+
+@pytest.mark.parametrize(("folder", "model", "uri"), [
+    ("folder", None, "gpt://folder/yandexgpt-5.1"),
+    (None, "gpt://folder/aliceai-llm", "gpt://folder/aliceai-llm"),
+])
+async def test_yandex_chat_request(settings, respx_mock, monkeypatch, folder, model, uri):
+    settings.yandex_api_key = SecretStr("test-key")
+    settings.yandex_folder_id = folder
+    settings.llm_provider = "yandex"
+    monkeypatch.setattr(openai, "AsyncOpenAI", partial(openai.AsyncOpenAI, http_client=httpx.AsyncClient()))
+    provider = create_provider(settings, model=model)
+    route = respx_mock.post("https://ai.api.cloud.yandex.net/v1/chat/completions").mock(
+        return_value=httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "{}"}}]})
+    )
+    try:
+        assert await provider.complete([ChatMessage("user", "Return JSON")]) == "{}"
+        request = route.calls.last.request
+        assert request.headers["Authorization"] == "Bearer test-key"
+        assert json.loads(request.content)["model"] == uri
+    finally:
+        await provider.aclose()
+
+
+def test_yandex_requires_credentials(settings):
+    with pytest.raises(LLMError, match="YANDEX_API_KEY"):
+        create_provider(settings, "yandex")
+    settings.yandex_api_key = SecretStr("test-key")
+    with pytest.raises(LLMError, match="YANDEX_FOLDER_ID"):
+        create_provider(settings, "yandex")

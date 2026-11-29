@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     qwen_base_url: str = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
     qwen_temperature: float | None = 0.1
 
+    # --- Yandex AI Studio ---
+    yandex_api_key: SecretStr | None = None
+    yandex_folder_id: str | None = None
+    yandex_model: str = "yandexgpt-5.1"
+
     # --- Ревью ---
     review_language: str = "ru"
     max_files: int = 60
