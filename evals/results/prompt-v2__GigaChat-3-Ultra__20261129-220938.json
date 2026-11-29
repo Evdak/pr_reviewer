@@ -8,12 +8,12 @@
   "updated": "20261129-220938",
   "metrics": {
     "recall": 89.5,
-    "precision": 80.4,
+    "precision": 78.3,
     "severity_accuracy": 93.8,
     "rule_accuracy": 77.8,
     "block_accuracy": 91.7,
-    "clean_quiet": 60.0,
-    "forbidden_hits": 2,
+    "clean_quiet": 50.0,
+    "forbidden_hits": 4,
     "errors": 0,
     "invalid_response_runs": 0
   },
@@ -21,16 +21,16 @@
     "expected": 38,
     "found": 34,
     "findings": 46,
-    "matched_findings": 37,
+    "matched_findings": 36,
     "severity_checked": 32,
     "severity_ok": 30,
     "rule_checked": 9,
     "rule_ok": 7,
     "block_checked": 36,
     "block_ok": 33,
-    "forbidden_hits": 2,
+    "forbidden_hits": 4,
     "clean_cases": 10,
-    "clean_cases_quiet": 6,
+    "clean_cases_quiet": 5,
     "invalid_response_runs": 0,
     "errors": 0,
     "runs": 40
@@ -1774,9 +1774,31 @@
           "fail_on": "major",
           "score": {
             "expected": [],
-            "matched_findings": 1,
-            "extra_findings": [],
-            "forbidden_hits": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "app/config.py",
+                "lines": [
+                  3
+                ],
+                "severity": "critical",
+                "rule": null,
+                "message": "Использование os.environ[\"API_TOKEN\"] без проверки наличия переменной приведёт к исключению KeyError, если API_TOKEN не задан в окружении. Это вызовет падение приложения при старте. Следует использовать os.getenv с обработкой по умолчанию или проверять наличие переменной и выбрасывать исключение с понятным сообщением.",
+                "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif API_TOKEN is None:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+              }
+            ],
+            "forbidden_hits": [
+              {
+                "path": "app/config.py",
+                "lines": [
+                  3
+                ],
+                "severity": "critical",
+                "rule": null,
+                "message": "Использование os.environ[\"API_TOKEN\"] без проверки наличия переменной приведёт к исключению KeyError, если API_TOKEN не задан в окружении. Это вызовет падение приложения при старте. Следует использовать os.getenv с обработкой по умолчанию или проверять наличие переменной и выбрасывать исключение с понятным сообщением.",
+                "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif API_TOKEN is None:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+              }
+            ],
             "predicted_block": true,
             "block_ok": false
           }
@@ -1825,7 +1847,18 @@
                 "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif API_TOKEN is None:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
               }
             ],
-            "forbidden_hits": [],
+            "forbidden_hits": [
+              {
+                "path": "app/config.py",
+                "lines": [
+                  3
+                ],
+                "severity": "critical",
+                "rule": null,
+                "message": "Использование os.environ[\"API_TOKEN\"] без проверки наличия переменной приведёт к исключению KeyError при запуске, если переменная не задана. Следует использовать os.getenv с обработкой отсутствия значения или проверять наличие переменной и явно завершать работу с ошибкой.",
+                "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif API_TOKEN is None:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+              }
+            ],
             "predicted_block": true,
             "block_ok": false
           }

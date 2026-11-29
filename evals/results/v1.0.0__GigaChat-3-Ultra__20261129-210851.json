@@ -13,8 +13,9 @@
     "rule_accuracy": 83.3,
     "block_accuracy": 88.9,
     "clean_quiet": 20.0,
-    "forbidden_hits": 0,
-    "errors": 0
+    "forbidden_hits": 1,
+    "errors": 0,
+    "invalid_response_runs": 1
   },
   "totals": {
     "expected": 19,
@@ -27,9 +28,10 @@
     "rule_ok": 5,
     "block_checked": 18,
     "block_ok": 16,
-    "forbidden_hits": 0,
+    "forbidden_hits": 1,
     "clean_cases": 5,
     "clean_cases_quiet": 1,
+    "invalid_response_runs": 1,
     "errors": 0,
     "runs": 20
   },
@@ -1051,7 +1053,18 @@
                 "suggestion": null
               }
             ],
-            "forbidden_hits": [],
+            "forbidden_hits": [
+              {
+                "path": "app/config.py",
+                "lines": [
+                  3
+                ],
+                "severity": "critical",
+                "rule": null,
+                "message": "API_TOKEN читается через os.environ[...] без проверки наличия, что вызовет KeyError при отсутствии переменной окружения. Следует использовать os.getenv с проверкой или выбросить понятное исключение.",
+                "suggestion": "API_TOKEN = os.getenv(\"API_TOKEN\")\nif not API_TOKEN:\n    raise RuntimeError(\"Environment variable API_TOKEN is required\")"
+              }
+            ],
             "predicted_block": true,
             "block_ok": false
           }

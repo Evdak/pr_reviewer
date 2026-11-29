@@ -72,6 +72,17 @@ def _f(line, severity="major", rule=None, message="bug", path="a.py"):
             "rule": rule, "message": message, "suggestion": None}
 
 
+def test_required_token_warning_is_distinct_from_optional_password_advice():
+    case = next(c for c in CASES if c.id == "clean-env-secrets")
+    token = _f(3, "critical", path="app/config.py", message="Добавьте значение по умолчанию для API_TOKEN")
+    password = _f(4, "minor", path="app/config.py", message="Пустой пароль по умолчанию")
+
+    score = score_case(case, [token, password], [], "major")
+    assert score.matched_findings == 1
+    assert score.extra_findings == score.forbidden_hits == [token]
+    assert score.block_ok is False
+
+
 def test_scoring_match_and_severity():
     case = _case(
         expected=[{"id": "e", "path": "a.py", "lines": [3], "min_severity": "major", "keywords": ["скидк"]}],
