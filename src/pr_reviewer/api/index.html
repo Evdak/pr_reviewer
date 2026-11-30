@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PR Eye проверяет pull request в GitHub, отмечает ошибки в изменённых строках и предлагает исправления. Инструкция по подключению репозитория.">
+<title>PR Eye — ревью кода в GitHub</title>
+<style>
+:root { color-scheme: dark; --bg: #101217; --panel: #191c23; --line: #353943; --ink: #f4f4f0; --muted: #b4b8c2; --accent: #c4f68c; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 "Inter", system-ui, sans-serif; }
+main, header, footer { width: min(72rem, 90%); margin: auto; }
+a { color: var(--accent); text-underline-offset: .25em; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+header, nav, .brand, .actions, footer { display: flex; align-items: center; }
+header, footer { justify-content: space-between; gap: 1rem; padding: 1.4rem 0; }
+header { border-bottom: 1px solid var(--line); }
+.brand { color: var(--ink); text-decoration: none; font-weight: 750; gap: .75rem; font-size: 1.2rem; }
+.eye { width: 2rem; height: 1.25rem; border: 2px solid var(--accent); border-radius: 65% 18%; transform: rotate(24deg); display: grid; place-items: center; }
+.eye::after { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--accent); }
+nav, .actions { gap: 1.5rem; flex-wrap: wrap; }
+nav a, footer a { color: var(--ink); }
+nav a { text-decoration: none; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; padding: clamp(3rem, 8vw, 7rem) 0; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2 { letter-spacing: -.05em; line-height: 1.06; }
+h1 { font-size: clamp(3.2rem, 6.3vw, 6rem); }
+h1 span { color: var(--accent); }
+.lead { margin: 1.6rem 0 2rem; color: var(--muted); max-width: 33rem; font-size: 1.18rem; }
+.button { display: inline-block; background: var(--accent); color: #172111; border-radius: .45rem; padding: .75rem 1.25rem; font-weight: 700; text-decoration: none; }
+.button:hover { background: #d8ffa9; text-decoration: none; }
+figure { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .9rem; overflow: hidden; box-shadow: 0 1.5rem 4rem #0003; }
+figcaption, .review { padding: 1rem 1.4rem; }
+figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+code, pre { font-family: var(--mono); }
+pre { margin: 0; overflow-x: auto; font-size: .9rem; line-height: 1.75; }
+.diff { padding: 1.4rem 0; background: #151820; }
+.diff span { display: block; padding: .15rem 1.4rem; }
+.minus { color: #ffb4b4; background: #37272e; }
+.plus { color: #c9efac; background: #233329; }
+.review { border-top: 1px solid var(--line); }
+.review strong { font-family: var(--mono); color: var(--accent); }
+.review p { margin-top: .45rem; }
+.guide { padding: clamp(2rem, 6vw, 5rem) 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.6fr; gap: 2rem; }
+h2 { font-size: clamp(2.1rem, 4vw, 3.4rem); }
+ol { margin: 0; padding-left: 2rem; }
+li { padding: 0 0 1.5rem .5rem; }
+li + li { border-top: 1px solid var(--line); padding-top: 1.5rem; }
+li::marker { font: 1rem var(--mono); color: var(--accent); }
+h3 { font-size: 1.22rem; line-height: 1.4; margin-bottom: .45rem; }
+li p, footer { color: var(--muted); }
+li pre { margin: .9rem 0; border-left: 2px solid var(--accent); background: var(--panel); padding: .8rem 1rem; }
+footer { border-top: 1px solid var(--line); flex-wrap: wrap; padding: 2rem 0; }
+@media (max-width: 48rem) {
+  .hero, .guide { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding: 3rem 0; }
+  nav, .actions { gap: 1rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/" lang="en"><span class="eye" aria-hidden="true"></span> PR Eye</a>
+  <nav aria-label="Разделы страницы"><a href="#install">Подключение</a><a href="#author">Автор</a></nav>
+</header>
+<main>
+  <section class="hero" aria-labelledby="intro">
+    <div>
+      <h1 id="intro">Ревью кода<br><span>в GitHub.</span></h1>
+      <p class="lead">PR Eye проверяет изменения в pull request по правилам вашей команды. Бот оставляет замечания у конкретных строк и предлагает исправления, которые можно применить прямо в PR.</p>
+      <div class="actions"><a class="button" href="#install">Подключить бота</a><a href="https://github.com/Evdak/pr_reviewer">Исходный код</a></div>
+    </div>
+    <figure>
+      <figcaption><code>pricing.py</code><span>Пример исправления</span></figcaption>
+      <pre class="diff"><code><span>def total(price, discount):</span><span class="minus">−   return price + discount</span><span class="plus">+   return price - discount</span></code></pre>
+      <div class="review"><strong>PR Eye</strong><p>Скидка прибавляется к цене. Замените сложение на вычитание, чтобы покупатель получил скидку.</p></div>
+    </figure>
+  </section>
+  <section id="install" class="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Подключение<br>к репозиторию</h2>
+    <ol>
+      <li><h3>Установите приложение в GitHub</h3><p>Откройте <a href="https://github.com/apps/pr-eye">PR Eye в GitHub</a>, нажмите <b>Install</b> и выберите репозиторий. Если бот уже установлен, добавьте репозиторий через <b>Configure → Repository access</b>.</p></li>
+      <li><h3>Задайте правила ревью</h3><p>Добавьте <code>.pr-reviewer.yml</code> в корень основной ветки. Этот пример включает комментарии на русском и выставляет порог блокировки на уровне <code>major</code>.</p>
+      <pre><code>enabled: true
+language: ru
+fail_on: major</code></pre>
+      <a href="https://github.com/Evdak/pr_reviewer/blob/main/.pr-reviewer.example.yml">Полный пример конфигурации</a></li>
+      <li><h3>Откройте pull request</h3><p>В PR, готовом к ревью, появится проверка <b>AI Review</b>. После нового коммита бот проверит изменения. Чтобы повторить полное ревью, оставьте в PR комментарий <code>/review</code>.</p></li>
+      <li><h3>При необходимости включите блокировку слияния</h3><p>После первого ревью добавьте <b>AI Review</b> в обязательные проверки основной ветки в настройках защиты веток или ruleset репозитория.</p></li>
+    </ol>
+  </section>
+</main>
+<footer id="author"><p>Автор PR Eye — <strong>Kirill Evdokimov</strong></p><a href="https://github.com/Evdak">Профиль автора на GitHub</a></footer>
+</body>
+</html>

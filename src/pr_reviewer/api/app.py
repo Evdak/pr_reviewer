@@ -8,12 +8,13 @@ from __future__ import annotations
 import json
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, Protocol
 
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from pr_reviewer.api.security import verify_signature
 from pr_reviewer.config import Settings, get_settings
@@ -48,6 +49,10 @@ def create_app(settings: Settings | None = None, queue: JobQueue | None = None) 
                 await pool.aclose()
 
     app = FastAPI(title="PR Reviewer", lifespan=lifespan)
+
+    @app.get("/", include_in_schema=False)
+    async def home() -> FileResponse:
+        return FileResponse(Path(__file__).with_name("index.html"), media_type="text/html")
 
     @app.get("/health")
     async def health() -> dict:
