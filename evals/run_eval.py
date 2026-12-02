@@ -115,6 +115,7 @@ def _normalize_findings(result) -> list[dict]:
             {
                 "path": f.path,
                 "lines": sorted(set(lines)),
+                "inline": f in result.inline,
                 "severity": f.severity.value,
                 "rule": f.rule_id,
                 "message": f.message,
@@ -280,7 +281,7 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
             if "error" in run:
                 totals.add(case, None)
                 continue
-            score = score_case(case, run["findings"], run["file_issues"], run["fail_on"])
+            score = score_case(case, run["findings"], run["file_issues"], run["fail_on"], run.get("tools"))
             run["score"] = score.to_dict()
             totals.add(case, score)
             if run.get("failed_files"):

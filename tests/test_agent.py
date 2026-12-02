@@ -199,3 +199,30 @@ async def test_worker_agent_publication(settings, monkeypatch, tools, stale):
         if not stale:
             body = json.loads(post.calls.last.request.content)
             assert "(agent)" in body["body"] and body["comments"][0]["path"] == "app.py"
+
+
+async def test_changed_guard_fetches_caller_before_model_can_finish():
+    from pr_reviewer.review.diff import prepare_files
+
+    patch = "@@ -8,2 +8,2 @@ def convert(item):\n"
+    patch += "-    if not item:\n+    if not item or item.saved:\n         return False"
+    files = prepare_files(
+        [{"filename": "pkg/media.py", "patch": patch}], ignore=[], max_files=1, max_patch_chars=1000
+    ).files
+    trace = []
+    caller = "for item in existing_items():\n    convert(item)"
+    read = snapshot_reader({"pkg/__init__.py": "", "pkg/jobs/repair.py": caller})
+
+    async def fetch(path):
+        assert path != "pkg/__init__.py"
+        return await read(path)
+
+    ctx = RepositoryContext(fetch, [], [], trace=trace)
+    model = Script([FINAL, FINAL])
+    review = await ReviewAgent(model, ctx).review(MESSAGES, files)
+    assert review.findings == []
+    assert len(trace) == 1
+    assert trace[0]["tool"] == "search_code"
+    assert "1: for item in existing_items()" in trace[0]["result"]
+    assert "convert(item)" in model.calls[0][0][-1]["content"]
+    assert model.calls[-1][0][-2] == FINAL

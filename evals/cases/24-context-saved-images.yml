@@ -1,0 +1,44 @@
+id: context-saved-images
+title: Изменение условия обработки файла с внешним вызывающим кодом
+tags: [context]
+pr_title: Пропускать сохранённые фото при оптимизации
+files:
+  - path: menu/image_utils.py
+    status: modified
+    patch: |
+      @@ -2,3 +2,3 @@ def optimize_image_field(field_file):
+      -    if not field_file:
+      +    if not field_file or field_file._committed:
+               return False
+           return compress_if_large(field_file)
+snapshot:
+  menu/image_utils.py: |
+    def optimize_image_field(field_file):
+        if not field_file or field_file._committed:
+            return False
+        return compress_if_large(field_file)
+  menu/management/commands/optimize_menu_images.py: |
+    from django.core.management.base import BaseCommand
+    from menu.image_utils import optimize_image_field
+    from menu.models import Dish
+
+    class Command(BaseCommand):
+        def handle(self, *args, **options):
+            changed = 0
+            for dish in Dish.objects.all():
+                if optimize_image_field(dish.photo):
+                    dish.save(update_fields=["photo"])
+                    changed += 1
+            self.stdout.write(str(changed))
+tolerance: 0
+expected:
+  - id: existing-photos-skipped
+    path: menu/image_utils.py
+    lines: [2]
+    required_terms:
+      - [optimize_menu_images]
+      - [_committed, сохранён, сохранен, saved, committed, из БД]
+      - [пропуск, пропуст, перестан, не обраб, не буд, skip, never, "0"]
+    caller_evidence:
+      path: menu/management/commands/optimize_menu_images.py
+      code: optimize_image_field(dish.photo)

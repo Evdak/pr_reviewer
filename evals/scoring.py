@@ -24,6 +24,23 @@ class CaseFile(BaseModel):
     patch: str | None = None  # None — бинарный файл
 
 
+class CallerEvidence(BaseModel):
+    path: str
+    code: str
+
+    def returned_by(self, trace: list[dict]) -> bool:
+        for entry in trace:
+            result = entry.get("result", "")
+            if entry["tool"] == "read_file" and entry["arguments"].get("path") == self.path:
+                if self.code in result:
+                    return True
+            if entry["tool"] == "search_code" and any(
+                line.startswith(self.path + ":") and self.code in line for line in result.splitlines()
+            ):
+                return True
+        return False
+
+
 class Expected(BaseModel):
     """Проблема, которую модель обязана найти."""
 
@@ -36,6 +53,8 @@ class Expected(BaseModel):
     rule: str | None = None  # ожидаемый rule_id (проверяется отдельно, на «найдено» не влияет)
     min_severity: Literal["info", "minor", "major", "critical"] | None = None
     keywords: list[str] = []  # хотя бы одно слово должно быть в тексте замечания (без учёта регистра)
+    required_terms: list[list[str]] = []  # хотя бы одно выражение из каждой группы
+    caller_evidence: CallerEvidence | None = None
     note: str = ""
 
     @field_validator("keywords", mode="before")
@@ -139,6 +158,8 @@ def _matches(exp: Expected, f: dict, tolerance: int) -> bool:
     if not _path_match(exp.path, f["path"]) or not _lines_match(exp.lines, f["lines"], tolerance):
         return False
     text = (f.get("message") or "") + " " + (f.get("suggestion") or "")
+    if not all(any(term.lower() in text.lower() for term in group) for group in exp.required_terms):
+        return False
     return not exp.keywords or any(k.lower() in text.lower() for k in exp.keywords)
 
 
@@ -154,7 +175,8 @@ def _forbidden(rule: Forbidden, f: dict, tolerance: int) -> bool:
     return _lines_match(rule.lines, f["lines"], tolerance)
 
 
-def score_case(case: Case, findings: list[dict], file_issues: list[dict], fail_on: str | None) -> CaseScore:
+def score_case(case: Case, findings: list[dict], file_issues: list[dict], fail_on: str | None,
+               trace: list[dict] | None = None) -> CaseScore:
     """findings: {"path", "lines": [...], "severity", "rule", "message", "suggestion"}.
 
     file_issues: {"path", "severity", "rule"}.
@@ -168,6 +190,8 @@ def score_case(case: Case, findings: list[dict], file_issues: list[dict], fail_o
             score.expected.append(_result(exp, bool(hits), sev, rule_ok=bool(hits) or None))
             continue
         idx = [i for i, f in enumerate(findings) if _matches(exp, f, case.tolerance)]
+        if exp.caller_evidence:
+            idx = [i for i in idx if findings[i].get("inline")] if exp.caller_evidence.returned_by(trace or []) else []
         used.update(idx)
         hits = [findings[i] for i in idx]
         sev = max((h["severity"] for h in hits), key=SEVERITY_RANK.get, default=None)

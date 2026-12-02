@@ -32,6 +32,7 @@ class Read(Directory):
 class Search(Directory):
     """Search for literal text in path. Partial results may omit matches."""
 
+    context_lines: int = Field(default=0, ge=0, le=24, description="Lines around each match")
     query: str = Field(min_length=1, max_length=512)
 
 
@@ -72,6 +73,10 @@ class RepositoryContext:
             if not isinstance(listing, dict) or name not in listing:
                 return None
             meta = listing[name]
+            # The MCP server omits the resource text for empty files. The pinned
+            # directory listing already identifies the empty Git blob unambiguously.
+            if meta["type"] == "file" and meta.get("sha") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391":
+                return ""
             if meta.get("size", 0) >= 1_048_576 and meta["type"] == "file":
                 return None
         async with self.lock:
@@ -118,7 +123,7 @@ class RepositoryContext:
             return "Invalid repository path"
         value = await self.entry(path)
         if isinstance(args, Search):
-            output = await self.search(path, args.query)
+            output = await self.search(path, args.query, args.context_lines)
         elif isinstance(args, Read) and isinstance(value, str):
             last_line = args.end_line if "end_line" in args.model_fields_set else args.start_line + 199
             if last_line < args.start_line:
@@ -146,7 +151,7 @@ class RepositoryContext:
             )
         return output
 
-    async def search(self, path, query):
+    async def search(self, path, query, context_lines=0):
         pending = deque([path])
         hits = []
         files = directories = 0
@@ -164,9 +169,18 @@ class RepositoryContext:
             if value is None:
                 partial = True
                 continue
-            for i, line in enumerate(value.splitlines(), 1):
+            lines = value.splitlines()
+            for i, line in enumerate(lines, 1):
                 if query in line:
-                    hits.append(f"{current}:{i}: {line[:400]}")
+                    start = max(1, i - context_lines)
+                    end = min(len(lines), i + context_lines)
+                    excerpt = [
+                        f"{current}:{n}: {lines[n - 1][:400]}" if n == i else f"  {n}: {lines[n - 1][:400]}"
+                        for n in range(start, end + 1)
+                    ]
+                    if context_lines:
+                        excerpt.insert(0, f"[{current}]")
+                    hits.append("\n".join(excerpt))
                     if len(hits) == 10:
                         partial = True
                         break

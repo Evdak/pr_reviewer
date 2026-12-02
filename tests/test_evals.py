@@ -148,3 +148,14 @@ def test_wrong_block_decisions_are_counted_separately():
         totals.add(case, score_case(case, findings, [], "major"))
     assert totals.metrics()["false_clean_blocks"] == 1
     assert totals.metrics()["missed_blocks"] == 1
+
+
+def test_saved_images_case_requires_returned_caller_and_inline_explanation():
+    case = next(c for c in CASES if c.id == "context-saved-images")
+    evidence = case.expected[0].caller_evidence
+    finding = {**_f(2, path="menu/image_utils.py", message="optimize_menu_images skips saved photos"), "inline": True}
+    trace = [{"tool": "search_code", "arguments": {}, "result": f"{evidence.path}:8: if {evidence.code}:"}]
+    assert score_case(case, [finding], [], None, trace).found == 1
+    assert score_case(case, [finding], [], None).found == 0
+    assert score_case(case, [{**finding, "inline": False}], [], None, trace).found == 0
+    assert score_case(case, [{**finding, "message": "optimize_menu_images"}], [], None, trace).found == 0

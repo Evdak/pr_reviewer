@@ -73,7 +73,7 @@ class ReviewEngine:
                 incremental=incremental,
             )
             async with self._sem:
-                return chunk, await (self.agent.review(messages) if self.agent else self._ask(messages))
+                return chunk, await (self.agent.review(messages, chunk) if self.agent else self._ask(messages))
 
         inline: list[Finding] = []
         general: list[Finding] = []
