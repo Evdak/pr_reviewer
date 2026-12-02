@@ -1,8 +1,11 @@
+FROM ghcr.io/github/github-mcp-server:v0.32.0 AS github-mcp
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
+
+COPY --from=github-mcp /server/github-mcp-server /usr/local/bin/github-mcp-server
 
 WORKDIR /app
 

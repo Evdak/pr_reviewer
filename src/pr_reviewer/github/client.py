@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
+
+from pr_reviewer.github.mcp import github_snapshot
 
 MAX_PR_FILES = 3000  # GitHub отдаёт не более 3000 файлов для PR
 
@@ -43,6 +46,14 @@ class GitHubClient:
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
+
+    def snapshot(self, owner: str, repo: str, sha: str, command: str):
+        host = urlsplit(self._api)
+        return github_snapshot(
+            owner, repo, sha, command=command,
+            token=self._headers["Authorization"].removeprefix("Bearer "),
+            host=f"{host.scheme}://{host.netloc}" if host.hostname != "api.github.com" else None,
+        )
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         if not url.startswith("http"):

@@ -24,10 +24,16 @@ class ReviewEngine:
         self,
         provider: LLMProvider,
         *,
+        context=None,
         chunk_chars: int = 40_000,
         max_chunks: int = 8,
         concurrency: int = 2,
     ):
+        self.agent = None
+        if context is not None:
+            from pr_reviewer.review.agent import ReviewAgent
+
+            self.agent = ReviewAgent(provider, context)
         self._provider = provider
         self._chunk_chars = chunk_chars
         self._max_chunks = max_chunks
@@ -67,11 +73,20 @@ class ReviewEngine:
                 incremental=incremental,
             )
             async with self._sem:
-                return chunk, await self._ask(messages)
+                return chunk, await (self.agent.review(messages) if self.agent else self._ask(messages))
 
         inline: list[Finding] = []
         general: list[Finding] = []
-        for chunk, review in await asyncio.gather(*(run(c) for c in chunks)):
+        tasks = [asyncio.create_task(run(chunk)) for chunk in chunks]
+        try:
+            reviews = await asyncio.gather(*tasks)
+        finally:
+            # Close all chunk runs before the caller releases the shared MCP session and provider.
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+        for chunk, review in reviews:
             if review is None:
                 result.failed_files.extend(f.path for f in chunk)
                 continue

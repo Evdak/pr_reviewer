@@ -69,6 +69,7 @@ class Case(BaseModel):
     pr_description: str = ""
     config: dict | None = None  # .pr-reviewer.yml; по умолчанию — evals/cases/_defaults.yml
     tolerance: int = 1  # насколько модель может промахнуться номером строки
+    snapshot: dict[str, str] = {}
     files: list[CaseFile]
     expected: list[Expected] = []
     acceptable: list[Expected] = []  # спорные, но допустимые замечания — не штрафуем и не требуем

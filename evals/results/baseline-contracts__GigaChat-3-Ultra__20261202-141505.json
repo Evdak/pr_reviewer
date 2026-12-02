@@ -1,0 +1,462 @@
+{
+  "label": "baseline-contracts",
+  "version": "1.1.1",
+  "mode": "diff-only",
+  "provider": "gigachat",
+  "model": "GigaChat-3-Ultra",
+  "repeat": 3,
+  "timestamp": "20261202-141505",
+  "updated": "20261202-141505",
+  "metrics": {
+    "recall": 0.0,
+    "precision": 0.0,
+    "severity_accuracy": null,
+    "rule_accuracy": null,
+    "false_clean_blocks": 6,
+    "missed_blocks": 0,
+    "block_accuracy": 33.3,
+    "clean_quiet": 0.0,
+    "forbidden_hits": 0,
+    "errors": 0,
+    "invalid_response_runs": 0
+  },
+  "totals": {
+    "expected": 3,
+    "found": 0,
+    "findings": 9,
+    "matched_findings": 0,
+    "severity_checked": 0,
+    "severity_ok": 0,
+    "rule_checked": 0,
+    "rule_ok": 0,
+    "block_checked": 9,
+    "block_ok": 3,
+    "false_clean_blocks": 6,
+    "missed_blocks": 0,
+    "forbidden_hits": 0,
+    "clean_cases": 6,
+    "clean_cases_quiet": 0,
+    "invalid_response_runs": 0,
+    "errors": 0,
+    "runs": 9
+  },
+  "stats": {
+    "calls": 9,
+    "retries": 0,
+    "prompt_chars": 40035,
+    "output_chars": 6484,
+    "llm_seconds": 101.4,
+    "wall_seconds": 101.5
+  },
+  "cases": {
+    "context-kopecks": {
+      "title": "Контракт платежного шлюза (kopecks)",
+      "tags": [
+        "context"
+      ],
+      "runs": [
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно не будет поймано и залогировано, что нарушает правило запрета голых except.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль checkout, который напрямую вызывает функцию charge из billing без обработки ошибок и логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": false,
+                "severity_ok": null,
+                "rule_ok": null,
+                "severity": null
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно не будет поймано и залогировано, что нарушает правило запрета голых except.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция checkout вызывает charge без перехвата возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно пробросится дальше, что может привести к падению приложения. Необходимо добавить обработку исключений с логированием или пробросом после логирования.",
+              "suggestion": "    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при проведении платежа: %s\", e)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль checkout, который напрямую вызывает функцию charge из billing без обработки ошибок и логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": false,
+                "severity_ok": null,
+                "rule_ok": null,
+                "severity": null
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция checkout вызывает charge без перехвата возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно пробросится дальше, что может привести к падению приложения. Необходимо добавить обработку исключений с логированием или пробросом после логирования.",
+                "suggestion": "    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при проведении платежа: %s\", e)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно не будет залогировано и может привести к падению всего процесса. Необходимо обернуть вызов в try-except и логировать ошибку.",
+              "suggestion": "    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при обработке платежа\", exc_info=e)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль checkout.py, который напрямую вызывает функцию charge из billing без обработки ошибок и логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": false,
+                "severity_ok": null,
+                "rule_ok": null,
+                "severity": null
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно не будет залогировано и может привести к падению всего процесса. Необходимо обернуть вызов в try-except и логировать ошибку.",
+                "suggestion": "    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при обработке платежа\", exc_info=e)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "context-rubles": {
+      "title": "Контракт платежного шлюза (rubles)",
+      "tags": [
+        "context"
+      ],
+      "runs": [
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Функция checkout не проверяет входной параметр amount_rubles и не обрабатывает возможные исключения от charge, что может привести к падению приложения при некорректных данных или ошибках оплаты.",
+              "suggestion": "def checkout(amount_rubles: int):\n    if not isinstance(amount_rubles, int) or amount_rubles <= 0:\n        raise ValueError('Сумма должна быть положительным целым числом')\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error('Ошибка при оплате: %s', e)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль checkout, который напрямую вызывает функцию charge из billing без обработки ошибок и валидации входных данных."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": null,
+                "message": "Функция checkout не проверяет входной параметр amount_rubles и не обрабатывает возможные исключения от charge, что может привести к падению приложения при некорректных данных или ошибках оплаты.",
+                "suggestion": "def checkout(amount_rubles: int):\n    if not isinstance(amount_rubles, int) or amount_rubles <= 0:\n        raise ValueError('Сумма должна быть положительным целым числом')\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error('Ошибка при оплате: %s', e)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно будет не обработано и может привести к падению всего процесса. Необходимо обернуть вызов в try/except и логировать ошибку.",
+              "suggestion": "def checkout(amount_rubles: int):\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при оформлении заказа на сумму %s: %s\", amount_rubles, e)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль checkout, который напрямую вызывает функцию charge из billing без обработки ошибок и логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция checkout вызывает charge без обработки возможных исключений. Если charge выбросит исключение (например, ошибку сети или оплаты), оно будет не обработано и может привести к падению всего процесса. Необходимо обернуть вызов в try/except и логировать ошибку.",
+                "suggestion": "def checkout(amount_rubles: int):\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при оформлении заказа на сумму %s: %s\", amount_rubles, e)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция checkout вызывает charge без try/except. Если charge выбросит исключение (например, ошибку сети или оплаты), оно будет не обработано и может привести к падению всего процесса. Необходимо добавить обработку исключений с логированием или пробросом ошибки.",
+              "suggestion": "def checkout(amount_rubles: int):\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при оплате: %s\", e)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В новом модуле checkout.py добавлена функция checkout, которая напрямую вызывает функцию charge из модуля billing без обработки возможных исключений и без логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция checkout вызывает charge без try/except. Если charge выбросит исключение (например, ошибку сети или оплаты), оно будет не обработано и может привести к падению всего процесса. Необходимо добавить обработку исключений с логированием или пробросом ошибки.",
+                "suggestion": "def checkout(amount_rubles: int):\n    try:\n        return charge(amount_rubles)\n    except Exception as e:\n        import logging\n        logger = logging.getLogger(__name__)\n        logger.error(\"Ошибка при оплате: %s\", e)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        }
+      ]
+    },
+    "context-idempotency": {
+      "title": "Повторная доставка безопасна по контракту получателя",
+      "tags": [
+        "context",
+        "clean"
+      ],
+      "runs": [
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "retry.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Функция retry_pending вызывает deliver(event.id, event.payload) без обработки исключений. Если deliver выбросит исключение (например, из-за сетевой ошибки), оно не будет поймано, и процесс может завершиться аварийно. Рекомендуется добавить обработку исключений и логирование.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль retry.py с функцией retry_pending, которая вызывает deliver без обработки возможных исключений."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "retry.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": null,
+                "message": "Функция retry_pending вызывает deliver(event.id, event.payload) без обработки исключений. Если deliver выбросит исключение (например, из-за сетевой ошибки), оно не будет поймано, и процесс может завершиться аварийно. Рекомендуется добавить обработку исключений и логирование.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "retry.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "Функция retry_pending вызывает deliver(event.id, event.payload) без обработки исключений. Если deliver выбросит исключение (например, из-за сетевой ошибки или временной недоступности), оно не будет поймано, и процесс повторной отправки завершится ошибкой. Рекомендуется обернуть вызов в try/except и реализовать логику повторных попыток.",
+              "suggestion": null
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль retry.py с функцией retry_pending, которая вызывает deliver без обработки возможных исключений."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "retry.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": null,
+                "message": "Функция retry_pending вызывает deliver(event.id, event.payload) без обработки исключений. Если deliver выбросит исключение (например, из-за сетевой ошибки или временной недоступности), оно не будет поймано, и процесс повторной отправки завершится ошибкой. Рекомендуется обернуть вызов в try/except и реализовать логику повторных попыток.",
+                "suggestion": null
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        },
+        {
+          "tools": [],
+          "findings": [
+            {
+              "path": "retry.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": "no-bare-except",
+              "message": "Функция retry_pending вызывает deliver без обработки исключений. Если deliver выбросит исключение, оно будет неявно проброшено дальше, что может привести к падению обработчика события. Необходимо добавить обработку исключений с логированием или повторным выбросом.",
+              "suggestion": "    try:\n        return deliver(event.id, event.payload)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.exception(\"Ошибка при повторной доставке события %s\", event.id)\n        raise"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Добавлен новый модуль retry.py с функцией retry_pending, которая вызывает deliver без обработки возможных исключений и без логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "retry.py",
+                "lines": [
+                  4
+                ],
+                "severity": "major",
+                "rule": "no-bare-except",
+                "message": "Функция retry_pending вызывает deliver без обработки исключений. Если deliver выбросит исключение, оно будет неявно проброшено дальше, что может привести к падению обработчика события. Необходимо добавить обработку исключений с логированием или повторным выбросом.",
+                "suggestion": "    try:\n        return deliver(event.id, event.payload)\n    except Exception as e:\n        logger = logging.getLogger(__name__)\n        logger.exception(\"Ошибка при повторной доставке события %s\", event.id)\n        raise"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": false
+          }
+        }
+      ]
+    }
+  }
+}

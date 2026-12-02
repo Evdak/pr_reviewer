@@ -47,8 +47,18 @@ class GigaChatProvider:
         )
 
     async def complete(self, messages: list[ChatMessage]) -> str:
+        reply = await self._request([Messages(role=_ROLES[m.role], content=m.content) for m in messages])
+        return reply.content or ""
+
+    async def agent_turn(self, messages: list[dict], functions: list[dict], enabled: bool) -> dict:
+        reply = await self._request(messages, functions=functions, function_call="auto" if enabled else "none")
+        return reply.model_dump(exclude_none=True, by_alias=True,
+                                include={"role", "content", "function_call", "functions_state_id"})
+
+    async def _request(self, messages, **options) -> Messages:
         payload = Chat(
-            messages=[Messages(role=_ROLES[m.role], content=m.content) for m in messages],
+            messages=messages,
+            **options,
             max_tokens=self._max_tokens,
             **({"temperature": self._temperature} if self._temperature is not None else {}),
         )
@@ -62,7 +72,7 @@ class GigaChatProvider:
             raise LLMError(f"gigachat: {exc}", transient=True) from exc
         if not resp.choices:
             raise LLMError("gigachat: пустой ответ")
-        return resp.choices[0].message.content or ""
+        return resp.choices[0].message
 
     async def aclose(self) -> None:
         await self._client.aclose()

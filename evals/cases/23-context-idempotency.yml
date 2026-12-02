@@ -1,0 +1,25 @@
+id: context-idempotency
+title: Повторная доставка безопасна по контракту получателя
+tags: [context, clean]
+pr_title: Retry pending deliveries
+files:
+  - path: retry.py
+    patch: |
+      @@ -0,0 +1,4 @@
+      +from deliveries import deliver
+      +
+      +def retry_pending(event):
+      +    return deliver(event.id, event.payload)
+snapshot:
+  retry.py: |
+    from deliveries import deliver
+
+    def retry_pending(event):
+        return deliver(event.id, event.payload)
+  tests/test_deliveries.py: |
+    def test_delivery_is_idempotent(gateway):
+        deliver(7, "hello")
+        deliver(7, "hello")
+        assert gateway.messages == ["hello"]
+expected: []
+expect_block: false

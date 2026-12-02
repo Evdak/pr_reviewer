@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 
 import httpx
 
 from pr_reviewer.config import Settings
 from pr_reviewer.github.client import GitHubClient, GitHubError
+from pr_reviewer.github.mcp import ContextUnavailable
 from pr_reviewer.jobs import INCREMENTAL_ACTIONS, ReviewJob
 from pr_reviewer.llm.base import LLMProvider
 from pr_reviewer.review.checks import CheckReporter
+from pr_reviewer.review.context import RepositoryContext
 from pr_reviewer.review.diff import annotate_patch, prepare_files, restrict_to
 from pr_reviewer.review.engine import ReviewEngine
 from pr_reviewer.review.gate import ThreadState, evaluate_gate, fetch_bot_threads, parse_fail_on, resolve_threads
@@ -174,6 +177,10 @@ async def _resolve_stale(ctx: _Ctx, state: ThreadState) -> None:
     log.info("%s: закрыто устаревших обсуждений: %d", ctx.job.job_id, done)
 
 
+async def _missing_head_repository(path: str):
+    raise ContextUnavailable("PR head repository is unavailable")
+
+
 async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFactory) -> str:
     job, gh, settings, config = ctx.job, ctx.gh, ctx.settings, ctx.config
     pr_files = await gh.list_pull_files(job.owner, job.repo, ctx.number)
@@ -227,23 +234,40 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
         config.model.name if config.model else None,
     )
     try:
-        engine = ReviewEngine(
-            provider,
-            chunk_chars=settings.chunk_chars,
-            max_chunks=settings.max_chunks,
-            concurrency=settings.llm_concurrency,
-        )
-        result = await engine.review(
-            title=ctx.pr.get("title") or "",
-            description=ctx.pr.get("body"),
-            prepared=prepared,
-            config=config,
-            language=ctx.language,
-            incremental=incremental_base is not None,
-            max_comments=min(config.max_comments, settings.max_comments_cap),
-            static_findings=static_findings,
-            file_issues=file_issues,
-        )
+        async with AsyncExitStack() as stack:
+            context = None
+            mode = "diff-only"
+            if settings.review_mode != "diff-only" and hasattr(provider, "agent_turn"):
+                head_repo = ctx.pr["head"].get("repo")
+                if head_repo:
+                    fetch = await stack.enter_async_context(gh.snapshot(
+                        head_repo["owner"]["login"], head_repo["name"], ctx.head_sha, settings.github_mcp_command
+                    ))
+                else:
+                    # GitHub can omit a deleted fork. The diff itself is still available.
+                    fetch = _missing_head_repository
+                context = RepositoryContext(fetch, config.ignore_patterns(), [f.path for f in prepared.files])
+                mode = "agent"
+            elif settings.review_mode == "agent":
+                raise ValueError(f"{provider.name} does not support agent reviews")
+            engine = ReviewEngine(
+                provider,
+                context=context,
+                chunk_chars=settings.chunk_chars,
+                max_chunks=settings.max_chunks,
+                concurrency=settings.llm_concurrency,
+            )
+            result = await engine.review(
+                title=ctx.pr.get("title") or "",
+                description=ctx.pr.get("body"),
+                prepared=prepared,
+                config=config,
+                language=ctx.language,
+                incremental=incremental_base is not None,
+                max_comments=min(config.max_comments, settings.max_comments_cap),
+                static_findings=static_findings,
+                file_issues=file_issues,
+            )
     finally:
         await provider.aclose()
 
@@ -269,7 +293,7 @@ async def _review(ctx: _Ctx, last_sha: str | None, provider_factory: ProviderFac
         result,
         language=ctx.language,
         head_sha=ctx.head_sha,
-        model_label=f"{provider.name}/{provider.model}",
+        model_label=f"{provider.name}/{provider.model} ({mode})",
         incremental_base=incremental_base,
         config_error=ctx.config_error,
         notice=notice,

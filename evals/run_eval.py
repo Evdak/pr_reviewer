@@ -43,6 +43,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--cases", default="*.yml", help="glob для выбора примеров, например '0[1-5]*.yml'")
     p.add_argument("--repeat", type=int, default=1, help="сколько раз прогнать каждый пример (модель случайна)")
     p.add_argument("--provider", help="провайдер вместо LLM_PROVIDER из .env")
+    p.add_argument("--mode", choices=["agent", "diff-only"], help="по умолчанию diff-only для сравнения версий")
     p.add_argument("--model", help="модель вместо *_MODEL из .env")
     # У личного тарифа GigaChat (GIGACHAT_API_PERS) — один одновременный запрос, иначе 429.
     p.add_argument("--concurrency", type=int, default=1)
@@ -66,13 +67,20 @@ class CountingProvider:
         self.retries = 0
 
     async def complete(self, messages, *, attempts: int = 5):
-        self.calls += 1
         self.prompt_chars += sum(len(m.content) for m in messages)
+        return await self._count(self._inner.complete, (messages,), attempts)
+
+    async def agent_turn(self, messages, functions, enabled):
+        self.prompt_chars += len(json.dumps([messages, functions], ensure_ascii=False))
+        return await self._count(self._inner.agent_turn, (messages, functions, enabled), 5)
+
+    async def _count(self, method, args, attempts):
+        self.calls += 1
         started = time.monotonic()
         try:
             for attempt in range(attempts):
                 try:
-                    out = await self._inner.complete(messages)
+                    out = await method(*args)
                     break
                 except Exception as exc:
                     # 429 и 5xx: подождать и повторить (2, 4, 8, 16 с). Остальные ошибки — сразу наверх.
@@ -82,7 +90,7 @@ class CountingProvider:
                     await asyncio.sleep(2 ** (attempt + 1))
         finally:
             self.seconds += time.monotonic() - started
-        self.output_chars += len(out)
+        self.output_chars += len(out if isinstance(out, str) else json.dumps(out, ensure_ascii=False))
         return out
 
     async def aclose(self):
@@ -193,7 +201,12 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
         if previous.get("version") != version:
             print(f"⚠ версия кода {version} отличается от прогона {previous.get('version')} — проверьте --src")
 
+    mode = args.mode or (previous or {}).get("mode", "diff-only")
+    if previous and previous.get("mode", "diff-only") != mode:
+        raise ValueError("Retry mode must match the original evaluation")
     base = create_provider(settings, args.provider, args.model)
+    if mode == "agent" and not hasattr(base, "agent_turn"):
+        raise ValueError("Agent evaluation requires a provider with native tools (GigaChat)")
     provider = CountingProvider(base)
     if previous and previous.get("model") != provider.model:
         print(f"⚠ модель {provider.model} отличается от прогона {previous.get('model')}")
@@ -202,8 +215,16 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
     async def run_one(case: Case) -> dict:
         async with sem:
             config, language, prepared, file_issues, static_findings = prepare(case)
+            trace = []
+            options = {}
+            if mode == "agent":
+                from evals.snapshot import snapshot_reader
+                from pr_reviewer.review.context import RepositoryContext
+
+                options["context"] = RepositoryContext(snapshot_reader(case.snapshot), config.ignore_patterns(),
+                                                       [f.path for f in prepared.files], trace=trace)
             engine = ReviewEngine(
-                provider, chunk_chars=settings.chunk_chars, max_chunks=settings.max_chunks, concurrency=1
+                provider, chunk_chars=settings.chunk_chars, max_chunks=settings.max_chunks, concurrency=1, **options
             )
             try:
                 result = await engine.review(
@@ -221,6 +242,7 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
                 return {"error": f"{type(exc).__name__}: {exc}"}
             fail_on = getattr(config, "fail_on", None) or getattr(settings, "default_fail_on", "critical")
             return {
+                "tools": trace,
                 "findings": _normalize_findings(result),
                 "file_issues": [
                     {"path": i.path, "severity": i.severity.value, "rule": i.rule_id} for i in result.file_issues
@@ -290,6 +312,7 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: ASYNC240 — коро�
             {
                 "label": label,
                 "version": version,
+                "mode": mode,
                 "provider": provider.name,
                 "model": provider.model,
                 "repeat": repeat,

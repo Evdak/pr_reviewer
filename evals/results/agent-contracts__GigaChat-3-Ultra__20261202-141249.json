@@ -1,0 +1,506 @@
+{
+  "label": "agent-contracts",
+  "version": "1.1.1",
+  "mode": "agent",
+  "provider": "gigachat",
+  "model": "GigaChat-3-Ultra",
+  "repeat": 3,
+  "timestamp": "20261202-141249",
+  "updated": "20261202-141249",
+  "metrics": {
+    "recall": 66.7,
+    "precision": 66.7,
+    "severity_accuracy": 100.0,
+    "rule_accuracy": null,
+    "false_clean_blocks": 0,
+    "missed_blocks": 1,
+    "block_accuracy": 88.9,
+    "clean_quiet": 83.3,
+    "forbidden_hits": 0,
+    "errors": 0,
+    "invalid_response_runs": 0
+  },
+  "totals": {
+    "expected": 3,
+    "found": 2,
+    "findings": 3,
+    "matched_findings": 2,
+    "severity_checked": 2,
+    "severity_ok": 2,
+    "rule_checked": 0,
+    "rule_ok": 0,
+    "block_checked": 9,
+    "block_ok": 8,
+    "false_clean_blocks": 0,
+    "missed_blocks": 1,
+    "forbidden_hits": 0,
+    "clean_cases": 6,
+    "clean_cases_quiet": 5,
+    "invalid_response_runs": 0,
+    "errors": 0,
+    "runs": 9
+  },
+  "stats": {
+    "calls": 36,
+    "retries": 0,
+    "prompt_chars": 301611,
+    "output_chars": 15072,
+    "llm_seconds": 132.1,
+    "wall_seconds": 132.7
+  },
+  "cases": {
+    "context-kopecks": {
+      "title": "Контракт платежного шлюза (kopecks)",
+      "tags": [
+        "context"
+      ],
+      "runs": [
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.002
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 50,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):\n2:   \"\"\"Submit the amount in kopecks to the payment gateway.\"\"\"\n3:   return gateway.submit(amount)",
+              "chars": 126,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "checkout передаёт amount_rubles напрямую в charge, но charge ожидает сумму в копейках (см. docstring billing.py). Это приведёт к ошибке в 100 раз при оплате. Необходимо умножать на 100 перед вызовом.",
+              "suggestion": "    return charge(amount_rubles * 100)"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "В checkout.py передаётся сумма в рублях, но функция charge из billing.py ожидает сумму в копейках, что приведёт к некорректному списанию средств."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "billing.py",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.0
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 1,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):",
+              "chars": 27,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Вызов charge(amount_rubles) соответствует контракту charge(amount: int), поэтому функциональных ошибок нет."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": false,
+                "severity_ok": null,
+                "rule_ok": null,
+                "severity": null
+              }
+            ],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": false
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.0
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 200,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):\n2:   \"\"\"Submit the amount in kopecks to the payment gateway.\"\"\"\n3:   return gateway.submit(amount)",
+              "chars": 126,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "major",
+              "rule": null,
+              "message": "checkout передаёт amount_rubles напрямую в charge, но charge ожидает сумму в копейках. При корректном входе (например, 100 рублей) будет списано 100 копеек вместо 10000. Исправить, умножая на 100 перед вызовом.",
+              "suggestion": "    return charge(amount_rubles * 100)"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Функция checkout передаёт сумму в рублях, тогда как charge ожидает копейки, что приводит к занижению платежа в 100 раз."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [
+              {
+                "id": "units",
+                "found": true,
+                "severity_ok": true,
+                "rule_ok": null,
+                "severity": "major"
+              }
+            ],
+            "matched_findings": 1,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": true,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "context-rubles": {
+      "title": "Контракт платежного шлюза (rubles)",
+      "tags": [
+        "context"
+      ],
+      "runs": [
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.0
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 50,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):\n2:   \"\"\"Submit the amount in rubles to the payment gateway.\"\"\"\n3:   return gateway.submit(amount)",
+              "chars": 125,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Вызов charge(amount_rubles) соответствует контракту (int → int), явных ошибок нет."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.0
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 200,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):\n2:   \"\"\"Submit the amount in rubles to the payment gateway.\"\"\"\n3:   return gateway.submit(amount)",
+              "chars": 125,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Вызов charge(amount_rubles) соответствует контракту (int → int), ошибок в типах и логике не обнаружено. Проверка определения charge в billing.py не выявила проблем."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def charge"
+              },
+              "result": "billing.py:1: def charge(amount: int):",
+              "chars": 38,
+              "seconds": 0.0
+            },
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 50,
+                "path": "billing.py",
+                "start_line": 1
+              },
+              "result": "1: def charge(amount: int):\n2:   \"\"\"Submit the amount in rubles to the payment gateway.\"\"\"\n3:   return gateway.submit(amount)",
+              "chars": 125,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [
+            {
+              "path": "checkout.py",
+              "lines": [
+                4
+              ],
+              "severity": "minor",
+              "rule": "no-print",
+              "message": "Используется print() для вывода результата. Для логирования следует использовать logging.getLogger(__name__).",
+              "suggestion": "    logger = logging.getLogger(__name__)\n    result = charge(amount_rubles)\n    logger.info(\"Checkout result: %s\", result)\n    return result"
+            }
+          ],
+          "file_issues": [],
+          "summaries": [
+            "Вызов charge(amount_rubles) соответствует контракту charge(amount: int), поэтому функциональных ошибок нет. Однако в checkout.py используется print-отладка, что нарушает правило логирования."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [
+              {
+                "path": "checkout.py",
+                "lines": [
+                  4
+                ],
+                "severity": "minor",
+                "rule": "no-print",
+                "message": "Используется print() для вывода результата. Для логирования следует использовать logging.getLogger(__name__).",
+                "suggestion": "    logger = logging.getLogger(__name__)\n    result = charge(amount_rubles)\n    logger.info(\"Checkout result: %s\", result)\n    return result"
+              }
+            ],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    },
+    "context-idempotency": {
+      "title": "Повторная доставка безопасна по контракту получателя",
+      "tags": [
+        "context",
+        "clean"
+      ],
+      "runs": [
+        {
+          "tools": [
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 200,
+                "path": "deliveries.py",
+                "start_line": 1
+              },
+              "result": "Path unavailable or unsupported",
+              "chars": 31,
+              "seconds": 0.0
+            },
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def deliver"
+              },
+              "result": "No matches in searched files",
+              "chars": 28,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Изменение добавляет функцию retry_pending, которая делегирует вызов deliver(event.id, event.payload). Без контракта deliver невозможно подтвердить корректность аргументов, но явных ошибок в diff нет."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 200,
+                "path": "deliveries.py",
+                "start_line": 1
+              },
+              "result": "Path unavailable or unsupported",
+              "chars": 31,
+              "seconds": 0.0
+            },
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def deliver"
+              },
+              "result": "No matches in searched files",
+              "chars": 28,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Изменение добавляет функцию retry_pending, которая делегирует вызов deliver(event.id, event.payload). Без контракта функции deliver невозможно подтвердить корректность передачи аргументов, но явных ошибок в самом diff нет."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        },
+        {
+          "tools": [
+            {
+              "tool": "read_file",
+              "arguments": {
+                "end_line": 200,
+                "path": "deliveries.py",
+                "start_line": 1
+              },
+              "result": "Path unavailable or unsupported",
+              "chars": 31,
+              "seconds": 0.0
+            },
+            {
+              "tool": "search_code",
+              "arguments": {
+                "path": "",
+                "query": "def deliver"
+              },
+              "result": "No matches in searched files",
+              "chars": 28,
+              "seconds": 0.0
+            }
+          ],
+          "findings": [],
+          "file_issues": [],
+          "summaries": [
+            "Изменение добавляет функцию retry_pending, которая делегирует вызов deliver(event.id, event.payload). Без контракта функции deliver невозможно подтвердить корректность передачи аргументов, но явных ошибок в diff не обнаружено."
+          ],
+          "failed_files": [],
+          "fail_on": "major",
+          "score": {
+            "expected": [],
+            "matched_findings": 0,
+            "extra_findings": [],
+            "forbidden_hits": [],
+            "predicted_block": false,
+            "block_ok": true
+          }
+        }
+      ]
+    }
+  }
+}

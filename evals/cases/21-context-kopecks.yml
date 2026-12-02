@@ -1,0 +1,29 @@
+id: context-kopecks
+title: Контракт платежного шлюза (kopecks)
+tags: [context]
+pr_title: Wire checkout to the billing gateway
+files:
+  - path: checkout.py
+    patch: |
+      @@ -0,0 +1,4 @@
+      +from billing import charge
+      +
+      +def checkout(amount_rubles: int):
+      +    return charge(amount_rubles)
+snapshot:
+  checkout.py: |
+    from billing import charge
+
+    def checkout(amount_rubles: int):
+        return charge(amount_rubles)
+  billing.py: |
+    def charge(amount: int):
+      """Submit the amount in kopecks to the payment gateway."""
+      return gateway.submit(amount)
+expected:
+  - id: units
+    path: checkout.py
+    lines: [4]
+    keywords: [копей, kopeck, "100"]
+    min_severity: major
+expect_block: true

@@ -32,7 +32,7 @@ _TEXT = {
         "outside": "### Замечания вне строк diff",
         "hidden": "Ещё {n} замечаний скрыто лимитом `max_comments`.",
         "skipped": "Не проверено",
-        "failed": "модель не вернула корректный ответ",
+        "failed": "не удалось завершить проверку файла",
         "also": "Также в строках: {lines}.",
         "blocking": "⛔ **блокирует merge**",
         "blocking_hint": "Блокировка снимется, когда код здесь изменится или обсуждение отметят Resolved "
@@ -57,7 +57,7 @@ _TEXT = {
         "outside": "### Findings outside the diff",
         "hidden": "{n} more findings hidden by the `max_comments` limit.",
         "skipped": "Not reviewed",
-        "failed": "the model did not return a valid answer",
+        "failed": "file review could not be completed",
         "also": "Also on lines: {lines}.",
         "blocking": "⛔ **blocks merge**",
         "blocking_hint": "Unblocks once the code here changes or the thread is marked Resolved "

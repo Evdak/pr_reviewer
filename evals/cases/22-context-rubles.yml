@@ -1,0 +1,24 @@
+id: context-rubles
+title: Контракт платежного шлюза (rubles)
+tags: [context]
+pr_title: Wire checkout to the billing gateway
+files:
+  - path: checkout.py
+    patch: |
+      @@ -0,0 +1,4 @@
+      +from billing import charge
+      +
+      +def checkout(amount_rubles: int):
+      +    return charge(amount_rubles)
+snapshot:
+  checkout.py: |
+    from billing import charge
+
+    def checkout(amount_rubles: int):
+        return charge(amount_rubles)
+  billing.py: |
+    def charge(amount: int):
+      """Submit the amount in rubles to the payment gateway."""
+      return gateway.submit(amount)
+expected: []
+expect_block: false

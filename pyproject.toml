@@ -15,7 +15,9 @@ dependencies = [
     "pyyaml>=6.0",
     "openai>=1.40",
     "anthropic>=0.70",
-    "gigachat>=0.1.35",
+    "gigachat>=0.2.4",
+    "langgraph>=1,<2",
+    "mcp>=1.12,<2",
 ]
 
 [dependency-groups]

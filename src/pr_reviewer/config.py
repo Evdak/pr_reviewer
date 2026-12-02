@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -41,6 +42,8 @@ class Settings(BaseSettings):
 
     # --- LLM: общее ---
     llm_provider: str = "gigachat"
+    review_mode: Literal["auto", "agent", "diff-only"] = "auto"
+    github_mcp_command: str = "github-mcp-server"
     llm_timeout_seconds: float = 180.0
     llm_max_output_tokens: int = 8000
     llm_concurrency: int = 2
